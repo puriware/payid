@@ -56,7 +56,7 @@ Repositori ini menggunakan `.gitignore` berbasis *whitelist* sehingga hanya mela
 .
 ├── .github/workflows/
 │   ├── payid-ci.yml                  # CI: PHP lint, XMLDB, EN/ID parity, AMD JS check
-│   └── payid-release-deploy.yml      # CD: Generate ZIP rilis, GitHub Release, Deploy SSH / Moodle.org
+│   └── payid-release-deploy.yml      # CD: Generate ZIP rilis, GitHub Release & Publish ke Moodle Marketplace
 ├── .gitignore
 ├── README.md
 ├── CHANGELOG.md
@@ -181,23 +181,19 @@ Berjalan otomatis di setiap `push` dan `pull_request` ke `main`:
 - Verifikasi 100% paritas key bahasa **English (`en`)** vs **Bahasa Indonesia (`id`)**.
 - Validasi sintaks JS (`node --check`) pada 5 bundle AMD `gateways_modal.min.js`.
 
-### 2. Release ZIP & Deploy ([payid-release-deploy.yml](.github/workflows/payid-release-deploy.yml))
+### 2. Release ZIP & Publish ke Moodle Marketplace ([payid-release-deploy.yml](.github/workflows/payid-release-deploy.yml))
 Berjalan otomatis saat Anda mem-push tag versi (contoh: `git tag v1.0.1 && git push origin v1.0.1`) atau dijalankan manual melalui tab **Actions → Run workflow**:
-1. **Build 8 File ZIP Rilis + `SHA256SUMS.txt`**:
-   - 7 ZIP individual yang langsung kompatibel dengan *Moodle Plugin Installer* & *Moodle.org Plugins Directory*:
+1. **Build 8 File ZIP Rilis + `SHA256SUMS.txt` ke GitHub Releases**:
+   - 7 ZIP individual yang langsung kompatibel dengan *Moodle Plugin Installer* & **Moodle Marketplace** (`marketplace.moodle.com`):
      `enrol_payid-<ver>.zip`, `local_payid-<ver>.zip`, `paygw_midtrans-<ver>.zip`, `paygw_xendit-<ver>.zip`, `paygw_duitku-<ver>.zip`, `paygw_tripay-<ver>.zip`, `paygw_doku-<ver>.zip`.
    - 1 ZIP bundle lengkap: `payid-commerce-suite-<ver>.zip`.
-   - Otomatis diterbitkan ke **GitHub Releases** dengan *release notes*.
-2. **Deploy Otomatis ke Server Moodle via SSH (Opsional)**:
-   Tambahkan *Repository Secrets* berikut di **Settings → Secrets and variables → Actions** untuk mengaktifkan auto-deploy ke server Moodle produksi/staging Anda:
-   - `MOODLE_SSH_HOST` — Alamat IP/hostname server Moodle
-   - `MOODLE_SSH_USER` — Username SSH (mis. `deploy` atau `www-data`)
-   - `MOODLE_SSH_KEY` — Private SSH key (PEM/OpenSSH)
-   - `MOODLE_SSH_PORT` — *(Opsional, default `22`)*
-   - `MOODLE_ROOT_PATH` — Path absolut root Moodle 5.3+ di server (mis. `/var/www/moodle`)
-   - `MOODLE_PHP_BIN` — *(Opsional, default `php`)*
-3. **Publish ke Moodle.org Plugins Directory (Opsional)**:
-   Tambahkan secret `MOODLE_ORG_TOKEN` (Web Service token akun Moodle.org Anda setelah mendaftarkan komponen plugin pertama kali), lalu jalankan `workflow_dispatch` dengan opsi `publish_moodle_org = true`.
+2. **Publish Otomatis ke Moodle Marketplace (Moodle Plugin Store)**:
+   - Menggunakan official **Moodle Marketplace REST API** (`POST https://marketplace.moodle.com/api/plugins/:frankenStyle/versions`) dengan *release notes* yang diekstrak otomatis dari `CHANGELOG.md`.
+   - **Cara Aktivasi**:
+     1. Daftarkan masing-masing komponen plugin pertama kali pada akun developer Anda di [Moodle Marketplace](https://marketplace.moodle.com/).
+     2. Buat API Token di **Account Settings → Security** (`https://marketplace.moodle.com/account/security`).
+     3. Tambahkan secret bernama **`MOODLE_MARKETPLACE_TOKEN`** di GitHub repository (**Settings → Secrets and variables → Actions**).
+     4. Push tag baru (mis. `v1.0.1`) atau jalankan `workflow_dispatch` (dapat memilih `all` atau komponen spesifik seperti `local_payid,paygw_midtrans`).
 
 ---
 

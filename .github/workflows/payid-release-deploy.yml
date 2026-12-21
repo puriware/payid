@@ -1,4 +1,4 @@
-name: PayID Release ZIP & Deploy to Moodle
+name: PayID Release ZIP & Publish to Moodle Marketplace
 
 on:
   push:
@@ -10,14 +10,10 @@ on:
         description: 'Release tag (e.g. v1.0.1)'
         required: true
         default: 'v1.0.1'
-      deploy_ssh:
-        description: 'Deploy plugins to Moodle server via SSH (requires MOODLE_SSH_* secrets)'
-        type: boolean
-        default: false
-      publish_moodle_org:
-        description: 'Publish plugin ZIPs to Moodle.org Plugins Directory (requires MOODLE_ORG_TOKEN secret)'
-        type: boolean
-        default: false
+      plugins:
+        description: 'Plugins to publish to Moodle Marketplace (all, or comma-separated frankenstyle names)'
+        required: false
+        default: 'all'
 
 permissions:
   contents: write
@@ -63,7 +59,7 @@ jobs:
           VER="${{ steps.meta.outputs.version }}"
           mkdir -p dist
 
-          # Moodle Plugin Installer requires each ZIP to contain the plugin's short folder name at root.
+          # Moodle Marketplace & Plugin Installer require each ZIP to contain the plugin's short folder name at root.
           (cd public/enrol && zip -rq "../../dist/enrol_payid-${VER}.zip" payid -x "*.DS_Store")
           (cd public/local && zip -rq "../../dist/local_payid-${VER}.zip" payid -x "*.DS_Store")
 
@@ -86,7 +82,7 @@ jobs:
           (cd dist && sha256sum *.zip > SHA256SUMS.txt)
           ls -lh dist/
 
-      - name: Upload ZIP artifacts for deploy jobs
+      - name: Upload ZIP artifacts for Moodle Marketplace job
         uses: actions/upload-artifact@v4
         with:
           name: payid-plugin-zips
@@ -103,108 +99,45 @@ jobs:
             dist/*.zip
             dist/SHA256SUMS.txt
 
-  deploy-moodle-ssh:
-    name: Deploy Plugins to Moodle Server (SSH + CLI Upgrade)
+  publish-moodle-marketplace:
+    name: Publish Plugin ZIPs to Moodle Marketplace (Plugin Store)
     needs: package-and-release
     runs-on: ubuntu-latest
-    if: >-
-      (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) ||
-      (github.event_name == 'workflow_dispatch' && github.event.inputs.deploy_ssh == 'true')
 
     steps:
-      - name: Check SSH secrets availability
-        id: check_secrets
-        env:
-          SSH_HOST: ${{ secrets.MOODLE_SSH_HOST }}
-          SSH_USER: ${{ secrets.MOODLE_SSH_USER }}
-          SSH_KEY: ${{ secrets.MOODLE_SSH_KEY }}
-          MOODLE_ROOT: ${{ secrets.MOODLE_ROOT_PATH }}
-        run: |
-          if [[ -n "$SSH_HOST" && -n "$SSH_USER" && -n "$SSH_KEY" && -n "$MOODLE_ROOT" ]]; then
-            echo "configured=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "configured=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Skipping SSH deploy because MOODLE_SSH_HOST / MOODLE_SSH_USER / MOODLE_SSH_KEY / MOODLE_ROOT_PATH secrets are not configured."
-          fi
-
-      - name: Checkout repository
-        if: steps.check_secrets.outputs.configured == 'true'
+      - name: Checkout repository (for CHANGELOG.md release notes)
         uses: actions/checkout@v4
 
-      - name: Configure SSH key
-        if: steps.check_secrets.outputs.configured == 'true'
-        env:
-          SSH_KEY: ${{ secrets.MOODLE_SSH_KEY }}
-          SSH_HOST: ${{ secrets.MOODLE_SSH_HOST }}
-          SSH_PORT: ${{ secrets.MOODLE_SSH_PORT || '22' }}
-        run: |
-          mkdir -p ~/.ssh
-          echo "$SSH_KEY" > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
-          ssh-keyscan -p "$SSH_PORT" -H "$SSH_HOST" >> ~/.ssh/known_hosts
-
-      - name: Sync 7 PayID Plugins & Run Moodle CLI Upgrade
-        if: steps.check_secrets.outputs.configured == 'true'
-        env:
-          SSH_HOST: ${{ secrets.MOODLE_SSH_HOST }}
-          SSH_USER: ${{ secrets.MOODLE_SSH_USER }}
-          SSH_PORT: ${{ secrets.MOODLE_SSH_PORT || '22' }}
-          MOODLE_ROOT: ${{ secrets.MOODLE_ROOT_PATH }}
-          PHP_BIN: ${{ secrets.MOODLE_PHP_BIN || 'php' }}
-        run: |
-          set -e
-          RSYNC_SSH="ssh -i ~/.ssh/deploy_key -p ${SSH_PORT}"
-          PLUGINS=(
-            "public/enrol/payid"
-            "public/local/payid"
-            "public/payment/gateway/midtrans"
-            "public/payment/gateway/xendit"
-            "public/payment/gateway/duitku"
-            "public/payment/gateway/tripay"
-            "public/payment/gateway/doku"
-          )
-
-          for dir in "${PLUGINS[@]}"; do
-            echo "Deploying ${dir}..."
-            ssh -i ~/.ssh/deploy_key -p "${SSH_PORT}" "${SSH_USER}@${SSH_HOST}" "mkdir -p '${MOODLE_ROOT}/${dir}'"
-            rsync -az --delete -e "$RSYNC_SSH" "${dir}/" "${SSH_USER}@${SSH_HOST}:${MOODLE_ROOT}/${dir}/"
-          done
-
-          echo "Running Moodle CLI upgrade & purging caches..."
-          ssh -i ~/.ssh/deploy_key -p "${SSH_PORT}" "${SSH_USER}@${SSH_HOST}" "
-            cd '${MOODLE_ROOT}' &&
-            ${PHP_BIN} -d max_input_vars=5000 admin/cli/upgrade.php --non-interactive &&
-            ${PHP_BIN} -d max_input_vars=5000 admin/cli/purge_caches.php
-          "
-
-  publish-moodle-plugins-directory:
-    name: Publish ZIPs to Moodle.org Plugins Directory
-    needs: package-and-release
-    runs-on: ubuntu-latest
-    if: >-
-      github.event_name == 'workflow_dispatch' &&
-      github.event.inputs.publish_moodle_org == 'true'
-
-    steps:
       - name: Download built plugin ZIPs
         uses: actions/download-artifact@v4
         with:
           name: payid-plugin-zips
           path: dist
 
-      - name: Publish to Moodle.org Plugins Directory API
+      - name: Publish to Moodle Marketplace API (marketplace.moodle.com)
         env:
-          MOODLE_ORG_TOKEN: ${{ secrets.MOODLE_ORG_TOKEN }}
+          MOODLE_MARKETPLACE_TOKEN: ${{ secrets.MOODLE_MARKETPLACE_TOKEN }}
           VER: ${{ needs.package-and-release.outputs.version }}
+          TAG: ${{ needs.package-and-release.outputs.tag }}
+          SELECTED_PLUGINS: ${{ github.event.inputs.plugins || 'all' }}
         run: |
-          if [[ -z "$MOODLE_ORG_TOKEN" ]]; then
-            echo "::notice::Skipping Moodle.org publish because MOODLE_ORG_TOKEN secret is not set."
+          set -e
+          if [[ -z "$MOODLE_MARKETPLACE_TOKEN" ]]; then
+            echo "::notice::Skipping Moodle Marketplace publish because MOODLE_MARKETPLACE_TOKEN secret is not configured. Generate your token at https://marketplace.moodle.com/account/security and add it to GitHub Secrets."
             exit 0
           fi
 
-          # Submit each registered plugin ZIP to Moodle.org Plugins Directory REST API.
-          # Note: Each component must first be registered once under your Moodle.org account.
-          COMPONENTS=(
+          # Extract release notes section for this version from CHANGELOG.md (fallback to summary line).
+          RELEASE_NOTES=$(awk -v ver="$VER" '
+            $0 ~ "^## \\[" ver "\\]" { found=1; next }
+            found && /^## \[/ { exit }
+            found { print }
+          ' CHANGELOG.md)
+          if [[ -z "$RELEASE_NOTES" ]]; then
+            RELEASE_NOTES="Release ${TAG} of PayID Commerce Suite for Moodle 5.3+."
+          fi
+
+          ALL_COMPONENTS=(
             "enrol_payid"
             "local_payid"
             "paygw_midtrans"
@@ -214,16 +147,30 @@ jobs:
             "paygw_doku"
           )
 
-          for comp in "${COMPONENTS[@]}"; do
+          if [[ "$SELECTED_PLUGINS" == "all" || -z "$SELECTED_PLUGINS" ]]; then
+            TARGETS=("${ALL_COMPONENTS[@]}")
+          else
+            IFS=',' read -ra TARGETS <<< "$SELECTED_PLUGINS"
+          fi
+
+          for raw_comp in "${TARGETS[@]}"; do
+            comp=$(echo "$raw_comp" | xargs)
             ZIP_FILE="dist/${comp}-${VER}.zip"
-            echo "Uploading ${ZIP_FILE} to Moodle.org (${comp})..."
-            curl --fail-with-body -sS -X POST "https://moodle.org/webservice/rest/server.php" \
-              -F "wstoken=${MOODLE_ORG_TOKEN}" \
-              -F "wsfunction=local_plugins_add_version" \
-              -F "moodlewsrestformat=json" \
-              -F "frankenstyle=${comp}" \
-              -F "release=${VER}" \
-              -F "maturity=200" \
-              -F "zipfile=@${ZIP_FILE}"
-            echo ""
+            if [[ ! -f "$ZIP_FILE" ]]; then
+              echo "::error::ZIP archive not found for component: ${comp} (${ZIP_FILE})"
+              exit 1
+            fi
+
+            echo "Publishing ${ZIP_FILE} to Moodle Marketplace (${comp})..."
+            HTTP_CODE=$(curl -sS -o /tmp/mp_resp.json -w "%{http_code}" \
+              -X POST "https://marketplace.moodle.com/api/plugins/${comp}/versions" \
+              -H "Authorization: Bearer ${MOODLE_MARKETPLACE_TOKEN}" \
+              -F "file=@${ZIP_FILE}" \
+              -F "releaseNotes=${RELEASE_NOTES}")
+
+            echo "Response (${HTTP_CODE}): $(cat /tmp/mp_resp.json)"
+            if [[ "$HTTP_CODE" -lt 200 || "$HTTP_CODE" -ge 300 ]]; then
+              echo "::error::Failed to publish ${comp} to Moodle Marketplace (HTTP ${HTTP_CODE})"
+              exit 1
+            fi
           done
