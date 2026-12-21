@@ -477,6 +477,7 @@ class catalog_manager {
             'coupons' => ['/local/payid/manage/coupons.php', get_string('managecoupons', 'local_payid')],
             'vouchers' => ['/local/payid/manage/vouchers.php', get_string('managevouchers', 'local_payid')],
             'orders' => ['/local/payid/manage/orders.php', get_string('manageorders', 'local_payid')],
+            'affiliates' => ['/local/payid/manage/affiliates.php', get_string('manageaffiliates', 'local_payid')],
         ];
         $html = \html_writer::start_div('d-flex flex-wrap gap-2 mb-4 pb-2 border-bottom');
         foreach ($tabs as $key => [$url, $label]) {
@@ -490,5 +491,29 @@ class catalog_manager {
         );
         $html .= \html_writer::end_div();
         return $html;
+    }
+
+    /**
+     * Compute Indonesian PPN / Tax based on plugin settings.
+     *
+     * @param float $netamount Subtotal minus discount
+     * @return array{rate: float, amount: float, total: float, label: string}
+     */
+    public static function calculate_tax(float $netamount): array {
+        $enabled = !empty(get_config('local_payid', 'tax_enabled'));
+        $label = (string)(get_config('local_payid', 'tax_label') ?: 'PPN');
+        if (!$enabled || $netamount <= 0) {
+            return ['rate' => 0.0, 'amount' => 0.0, 'total' => round(max(0.0, $netamount), 2), 'label' => $label];
+        }
+        $rate = max(0.0, (float)(get_config('local_payid', 'tax_rate') ?: 0));
+        $inclusive = !empty(get_config('local_payid', 'tax_inclusive'));
+        if ($inclusive) {
+            $taxamount = round($netamount - ($netamount / (1 + ($rate / 100.0))), 2);
+            $total = round($netamount, 2);
+        } else {
+            $taxamount = round($netamount * ($rate / 100.0), 2);
+            $total = round($netamount + $taxamount, 2);
+        }
+        return ['rate' => $rate, 'amount' => $taxamount, 'total' => $total, 'label' => $label];
     }
 }

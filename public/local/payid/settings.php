@@ -76,6 +76,39 @@ if ($hassiteconfig ||
             '',
             PARAM_TEXT
         ));
+        $settings->add(new admin_setting_configcheckbox(
+            'local_payid/tax_enabled',
+            get_string('tax_enabled', 'local_payid'),
+            get_string('tax_enabled_desc', 'local_payid'),
+            0
+        ));
+        $settings->add(new admin_setting_configtext(
+            'local_payid/tax_label',
+            get_string('tax_label', 'local_payid'),
+            get_string('tax_label_desc', 'local_payid'),
+            'PPN',
+            PARAM_TEXT
+        ));
+        $settings->add(new admin_setting_configtext(
+            'local_payid/tax_rate',
+            get_string('tax_rate', 'local_payid'),
+            get_string('tax_rate_desc', 'local_payid'),
+            '11',
+            PARAM_FLOAT
+        ));
+        $settings->add(new admin_setting_configcheckbox(
+            'local_payid/tax_inclusive',
+            get_string('tax_inclusive', 'local_payid'),
+            get_string('tax_inclusive_desc', 'local_payid'),
+            0
+        ));
+        $settings->add(new admin_setting_configtext(
+            'local_payid/affiliate_default_rate',
+            get_string('affiliate_default_rate', 'local_payid'),
+            get_string('affiliate_default_rate_desc', 'local_payid'),
+            '10',
+            PARAM_FLOAT
+        ));
     }
     $ADMIN->add('local_payid_cat', $settings);
 
@@ -109,5 +142,11 @@ if ($hassiteconfig ||
         get_string('manageorders', 'local_payid'),
         new moodle_url('/local/payid/manage/orders.php'),
         'local/payid:viewreports'
+    ));
+    $ADMIN->add('local_payid_cat', new admin_externalpage(
+        'local_payid_affiliates',
+        get_string('manageaffiliates', 'local_payid'),
+        new moodle_url('/local/payid/manage/affiliates.php'),
+        'local/payid:manageorders'
     ));
 }

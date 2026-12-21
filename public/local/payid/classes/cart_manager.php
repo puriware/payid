@@ -163,13 +163,17 @@ class cart_manager {
             }
         }
 
-        $total = max(0.0, round($subtotal - $discount, 2));
+        $net = max(0.0, round($subtotal - $discount, 2));
+        $tax = catalog_manager::calculate_tax($net);
 
         return [
             'items' => $items,
             'subtotal' => $subtotal,
             'discount' => $discount,
-            'total' => $total,
+            'tax_rate' => $tax['rate'],
+            'tax_amount' => $tax['amount'],
+            'tax_label' => $tax['label'],
+            'total' => $tax['total'],
             'currency' => $currency,
             'accountid' => $accountid,
             'coupon' => $coupon,

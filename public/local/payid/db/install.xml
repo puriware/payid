@@ -154,9 +154,16 @@
         <FIELD NAME="accountid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
         <FIELD NAME="subtotal" TYPE="number" LENGTH="12" NOTNULL="true" DEFAULT="0" DECIMALS="2" SEQUENCE="false"/>
         <FIELD NAME="discount_amount" TYPE="number" LENGTH="12" NOTNULL="true" DEFAULT="0" DECIMALS="2" SEQUENCE="false"/>
+        <FIELD NAME="tax_rate" TYPE="number" LENGTH="5" NOTNULL="true" DEFAULT="0" DECIMALS="2" SEQUENCE="false"/>
+        <FIELD NAME="tax_amount" TYPE="number" LENGTH="12" NOTNULL="true" DEFAULT="0" DECIMALS="2" SEQUENCE="false"/>
         <FIELD NAME="total_amount" TYPE="number" LENGTH="12" NOTNULL="true" DEFAULT="0" DECIMALS="2" SEQUENCE="false"/>
         <FIELD NAME="currency" TYPE="char" LENGTH="3" NOTNULL="true" DEFAULT="IDR" SEQUENCE="false"/>
         <FIELD NAME="couponid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="order_type" TYPE="char" LENGTH="24" NOTNULL="true" DEFAULT="personal" SEQUENCE="false"/>
+        <FIELD NAME="seat_batch_id" TYPE="char" LENGTH="64" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="buyer_company" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="buyer_npwp" TYPE="char" LENGTH="32" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="affiliate_id" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
         <FIELD NAME="status" TYPE="char" LENGTH="24" NOTNULL="true" DEFAULT="pending" SEQUENCE="false"/>
         <FIELD NAME="paymentid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
         <FIELD NAME="gateway" TYPE="char" LENGTH="32" NOTNULL="false" SEQUENCE="false"/>
@@ -217,6 +224,46 @@
       <INDEXES>
         <INDEX NAME="orderid_idx" UNIQUE="false" FIELDS="orderid"/>
         <INDEX NAME="voucherid_idx" UNIQUE="false" FIELDS="voucherid"/>
+      </INDEXES>
+    </TABLE>
+
+    <TABLE NAME="local_payid_affiliates" COMMENT="Registered affiliate and referral partners">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="code" TYPE="char" LENGTH="64" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="commission_rate" TYPE="number" LENGTH="5" NOTNULL="true" DEFAULT="10" DECIMALS="2" SEQUENCE="false"/>
+        <FIELD NAME="bank_info" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="enabled" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="1" SEQUENCE="false"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="code_uq" TYPE="unique" FIELDS="code"/>
+        <KEY NAME="userid_fk" TYPE="foreign-unique" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+    </TABLE>
+
+    <TABLE NAME="local_payid_commissions" COMMENT="Earned affiliate commissions per paid order">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="affiliate_id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="orderid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="order_amount" TYPE="number" LENGTH="12" NOTNULL="true" DEFAULT="0" DECIMALS="2" SEQUENCE="false"/>
+        <FIELD NAME="commission_amount" TYPE="number" LENGTH="12" NOTNULL="true" DEFAULT="0" DECIMALS="2" SEQUENCE="false"/>
+        <FIELD NAME="status" TYPE="char" LENGTH="16" NOTNULL="true" DEFAULT="pending" SEQUENCE="false"/>
+        <FIELD NAME="timepaid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="affiliate_fk" TYPE="foreign" FIELDS="affiliate_id" REFTABLE="local_payid_affiliates" REFFIELDS="id"/>
+        <KEY NAME="order_fk" TYPE="foreign-unique" FIELDS="orderid" REFTABLE="local_payid_orders" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="status_idx" UNIQUE="false" FIELDS="status"/>
       </INDEXES>
     </TABLE>
   </TABLES>

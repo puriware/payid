@@ -4,6 +4,26 @@ Semua perubahan penting pada **PayID Commerce Suite for Moodle 5.3+** didokument
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan menggunakan [Semantic Versioning](https://semver.org/).
 
+## [2.0.0] - 2026-12-22
+
+### Added — Enterprise & Growth (Phase 3)
+- **Indonesian Tax (PPN) & B2B NPWP**: Pengaturan `tax_enabled`, `tax_label`, `tax_rate`, `tax_inclusive`, serta input Nama Perusahaan & NPWP di checkout dan tercetak pada Invoice HTML & PDF.
+- **Corporate Bulk Seat Purchase**: Pembelian kursi massal (2–500 kursi) pada halaman produk yang otomatis men-generate voucher enrolment *single-use* saat lunas, lengkap dengan tombol unduh CSV voucher kursi di halaman Invoice.
+- **Affiliate / Referral System**: Pelacakan kode `?ref=CODE`, anti self-referral, pencatatan komisi otomatis saat order lunas, pembatalan komisi saat refund, halaman Admin (`manage/affiliates.php`), dan Portal Mitra (`affiliate.php`).
+- **Revenue Analytics Charts**: Grafik batang pendapatan 6 bulan terakhir (`\core\chart_bar`) dan grafik donat distribusi payment gateway (`\core\chart_pie`) di `manage/dashboard.php`.
+- **Database Upgrade (`db/upgrade.php`)**: Migrasi skema otomatis `2026122201` (7 kolom baru pada `local_payid_orders` + 2 tabel baru `local_payid_affiliates` & `local_payid_commissions`).
+
+### Added — Commercial Polish & Admin Operations (Phase 2 / v1.2.0)
+- **Product Cover Images**: Upload thumbnail produk via Moodle File API (`productimage`) dengan fallback otomatis ke gambar overview course.
+- **Catalog Enhancements**: Filter kategori course, pengurutan (Unggulan, Terbaru, Harga Termurah/Termahal), dan paginasi 12 produk/halaman.
+- **Downloadable PDF Invoice**: Generasi PDF A4 native via Moodle TCPDF (`invoice_pdf.php`).
+- **Moodle Core Events**: `order_created`, `order_paid`, `order_refunded`, `voucher_redeemed`.
+- **Admin Ops & Student UX**: Tombol *Sinkron Status* & halaman *Log Webhook* (`manage/order_webhook.php`), tombol *Batalkan* order pending oleh siswa, serta pengaturan *Jendela Perpanjangan Awal* (`renewalwindowdays`, default 7 hari).
+
+### Added — Moodle Marketplace Readiness (Phase 1 / v1.1.0)
+- **Privacy API Compliance**: Seluruh 5 gateway `paygw_*` kini mengimplementasikan `\core_payment\privacy\paygw_provider` lengkap dengan `export_payment_data()`, `delete_data_for_payment_sql()`, dan `add_external_location_link()`.
+- **Per-Plugin README.md & PHPUnit Tests**: Menambahkan `README.md` di masing-masing dari 7 plugin serta unit test `commerce_core_test.php` dan `signature_test.php`.
+
 ## [1.0.5] - 2026-12-22
 
 ### Changed

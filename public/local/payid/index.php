@@ -24,8 +24,11 @@
 
 require_once(__DIR__ . '/../../config.php');
 
+use local_payid\affiliate_manager;
 use local_payid\cart_manager;
 use local_payid\catalog_manager;
+
+affiliate_manager::capture_referral_from_request();
 
 $type = optional_param('type', '', PARAM_ALPHA);
 $search = optional_param('q', '', PARAM_TEXT);

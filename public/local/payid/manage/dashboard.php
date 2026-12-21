@@ -70,6 +70,44 @@ foreach ($kpis as [$label, $val, $cls]) {
 }
 echo html_writer::end_div();
 
+// Revenue Analytics Charts (Native Moodle Chart.js API).
+$months = [];
+$monthlytotals = [];
+for ($i = 5; $i >= 0; $i--) {
+    $mstart = strtotime(date('Y-m-01 00:00:00', strtotime("-{$i} months")));
+    $mend = strtotime('+1 month', $mstart);
+    $months[] = date('M Y', $mstart);
+    $monthlytotals[] = (float)$DB->get_field_sql(
+        "SELECT COALESCE(SUM(total_amount), 0) FROM {local_payid_orders} WHERE status = 'paid' AND timepaid >= :s AND timepaid < :e",
+        ['s' => $mstart, 'e' => $mend]
+    );
+}
+$barchart = new \core\chart_bar();
+$barchart->set_title(get_string('chart_monthlyrevenue', 'local_payid'));
+$barchart->add_series(new \core\chart_series(get_string('totalrevenue', 'local_payid') . ' (IDR)', $monthlytotals));
+$barchart->set_labels($months);
+
+$gwrows = $DB->get_records_sql(
+    "SELECT COALESCE(NULLIF(gateway, ''), 'manual') AS gw, SUM(total_amount) AS rev
+       FROM {local_payid_orders}
+      WHERE status = 'paid'
+   GROUP BY COALESCE(NULLIF(gateway, ''), 'manual')"
+);
+$piechart = new \core\chart_pie();
+$piechart->set_doughnut(true);
+$piechart->set_title(get_string('chart_gatewaybreakdown', 'local_payid'));
+if (!empty($gwrows)) {
+    $gwlabels = array_map(fn($r) => strtoupper($r->gw), array_values($gwrows));
+    $gwvals = array_map(fn($r) => (float)$r->rev, array_values($gwrows));
+    $piechart->add_series(new \core\chart_series(get_string('totalrevenue', 'local_payid'), $gwvals));
+    $piechart->set_labels($gwlabels);
+}
+
+echo html_writer::start_div('row g-4 mb-4');
+echo html_writer::div(html_writer::div($OUTPUT->render($barchart), 'card-body'), 'col-lg-7 card shadow-sm border-0');
+echo html_writer::div(html_writer::div(!empty($gwrows) ? $OUTPUT->render($piechart) : $OUTPUT->notification(get_string('noorders', 'local_payid'), 'info'), 'card-body'), 'col-lg-5 card shadow-sm border-0');
+echo html_writer::end_div();
+
 echo html_writer::tag('h4', get_string('recentorders', 'local_payid'), ['class' => 'mb-3']);
 $recent = $DB->get_records('local_payid_orders', null, 'timecreated DESC', '*', 0, 10);
 if (empty($recent)) {

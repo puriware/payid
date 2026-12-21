@@ -63,7 +63,12 @@ class order_manager {
      * @param string $couponcode
      * @return \stdClass Created order record
      */
-    public static function create_order_from_cart(int $userid, string $couponcode = ''): \stdClass {
+    public static function create_order_from_cart(
+        int $userid,
+        string $couponcode = '',
+        string $buyercompany = '',
+        string $buyernpwp = ''
+    ): \stdClass {
         global $DB;
 
         $calc = cart_manager::calculate_totals($userid, $couponcode);
@@ -100,9 +105,16 @@ class order_manager {
             'accountid' => $calc['accountid'],
             'subtotal' => $calc['subtotal'],
             'discount_amount' => $calc['discount'],
+            'tax_rate' => $calc['tax_rate'] ?? 0,
+            'tax_amount' => $calc['tax_amount'] ?? 0,
             'total_amount' => $calc['total'],
             'currency' => $calc['currency'],
             'couponid' => $calc['coupon'] ? (int)$calc['coupon']->id : 0,
+            'order_type' => 'personal',
+            'seat_batch_id' => null,
+            'buyer_company' => trim($buyercompany),
+            'buyer_npwp' => trim($buyernpwp),
+            'affiliate_id' => affiliate_manager::resolve_affiliate_for_buyer($userid),
             'status' => 'pending',
             'paymentid' => 0,
             'gateway' => '',
@@ -143,6 +155,95 @@ class order_manager {
         ])->trigger();
 
         // If 100% discounted (total == 0), deliver immediately without payment gateway.
+        if ((float)$order->total_amount <= 0.0) {
+            self::deliver_order($order->id, 0, $userid, 'free');
+            $order = $DB->get_record('local_payid_orders', ['id' => $order->id], '*', MUST_EXIST);
+        } else {
+            notifier::send_order_created($order);
+        }
+
+        return $order;
+    }
+
+    /**
+     * Create a Corporate Bulk Seat order (auto-generates single-use seat vouchers when paid).
+     *
+     * @param int $userid
+     * @param int $productid
+     * @param int $seats
+     * @param string $buyercompany
+     * @param string $buyernpwp
+     * @return \stdClass
+     */
+    public static function create_corporate_seats_order(
+        int $userid,
+        int $productid,
+        int $seats,
+        string $buyercompany = '',
+        string $buyernpwp = ''
+    ): \stdClass {
+        global $DB;
+
+        $seats = max(2, min(500, $seats));
+        $product = catalog_manager::get_product($productid, MUST_EXIST);
+        if ($product->status !== 'active') {
+            throw new \moodle_exception('productnotavailable', 'local_payid');
+        }
+        if (empty($product->accountid) && (float)$product->price > 0) {
+            throw new \moodle_exception('noaccountconfigured', 'local_payid');
+        }
+
+        $subtotal = round((float)$product->price * $seats, 2);
+        $tax = catalog_manager::calculate_tax($subtotal);
+        $now = time();
+        $expiryhours = max(1, (int)get_config('local_payid', 'orderexpiryhours') ?: 24);
+
+        $transaction = $DB->start_delegated_transaction();
+        $order = (object)[
+            'order_number' => self::generate_order_number(),
+            'userid' => $userid,
+            'accountid' => (int)$product->accountid,
+            'subtotal' => $subtotal,
+            'discount_amount' => 0,
+            'tax_rate' => $tax['rate'],
+            'tax_amount' => $tax['amount'],
+            'total_amount' => $tax['total'],
+            'currency' => $product->currency ?: 'IDR',
+            'couponid' => 0,
+            'order_type' => 'corporate_seats',
+            'seat_batch_id' => null,
+            'buyer_company' => trim($buyercompany),
+            'buyer_npwp' => trim($buyernpwp),
+            'affiliate_id' => affiliate_manager::resolve_affiliate_for_buyer($userid),
+            'status' => 'pending',
+            'paymentid' => 0,
+            'gateway' => '',
+            'notes' => "Corporate bulk purchase: {$seats} seats",
+            'timepaid' => 0,
+            'timeexpired' => $now + ($expiryhours * HOURSECS),
+            'timecreated' => $now,
+            'timemodified' => $now,
+        ];
+        $order->id = (int)$DB->insert_record('local_payid_orders', $order);
+
+        $durationseconds = catalog_manager::duration_to_seconds((int)$product->duration_value, (string)$product->duration_unit);
+        $DB->insert_record('local_payid_order_items', (object)[
+            'orderid' => $order->id,
+            'productid' => (int)$product->id,
+            'product_name' => $product->name . " ({$seats} Seats)",
+            'product_type' => $product->type,
+            'price' => (float)$product->price,
+            'duration_seconds' => $durationseconds,
+            'quantity' => $seats,
+        ]);
+        $transaction->allow_commit();
+
+        \local_payid\event\order_created::create([
+            'objectid' => $order->id,
+            'context' => \context_system::instance(),
+            'userid' => $userid,
+        ])->trigger();
+
         if ((float)$order->total_amount <= 0.0) {
             self::deliver_order($order->id, 0, $userid, 'free');
             $order = $DB->get_record('local_payid_orders', ['id' => $order->id], '*', MUST_EXIST);
@@ -243,40 +344,58 @@ class order_manager {
             $transaction = $DB->start_delegated_transaction();
 
             $enrolledcourses = [];
-            foreach ($items as $item) {
-                $product = catalog_manager::get_product((int)$item->productid);
-                if (!$product || empty($product->courses)) {
-                    continue;
-                }
-                $roleid = !empty($product->roleid) ? (int)$product->roleid : null;
-                $baseDuration = (int)$item->duration_seconds * max(1, (int)$item->quantity);
-
-                foreach ($product->courses as $course) {
-                    $courseduration = !empty($course->duration_override)
-                        ? (int)$course->duration_override
-                        : $baseDuration;
-
-                    $res = $enrolplugin->enrol_or_extend_user(
-                        (int)$course->id,
-                        (int)$order->userid,
-                        $courseduration,
-                        $roleid
-                    );
-
-                    $DB->insert_record('local_payid_enrol_logs', (object)[
-                        'orderid' => $orderid,
-                        'voucherid' => 0,
-                        'userid' => (int)$order->userid,
-                        'courseid' => (int)$course->id,
-                        'timestart' => $res['timestart'],
-                        'timeend' => $res['timeend'],
-                        'action' => $res['action'],
-                        'timecreated' => $now,
+            if (($order->order_type ?? 'personal') === 'corporate_seats') {
+                // Auto-generate single-use enrolment vouchers for corporate seat buyers.
+                foreach ($items as $item) {
+                    $batch = voucher_manager::generate_batch([
+                        'prefix' => 'SEAT',
+                        'count' => max(1, (int)$item->quantity),
+                        'productid' => (int)$item->productid,
+                        'courseid' => 0,
+                        'duration_value' => 0,
+                        'duration_unit' => 'product',
+                        'max_uses' => 1,
+                        'createdby' => (int)$order->userid,
+                        'notes' => 'Order ' . $order->order_number . ($order->buyer_company ? ' - ' . $order->buyer_company : ''),
                     ]);
+                    $order->seat_batch_id = $batch['batch_id'];
+                }
+            } else {
+                foreach ($items as $item) {
+                    $product = catalog_manager::get_product((int)$item->productid);
+                    if (!$product || empty($product->courses)) {
+                        continue;
+                    }
+                    $roleid = !empty($product->roleid) ? (int)$product->roleid : null;
+                    $baseDuration = (int)$item->duration_seconds * max(1, (int)$item->quantity);
 
-                    $courseobj = clone $course;
-                    $courseobj->timeend = $res['timeend'];
-                    $enrolledcourses[$course->id] = $courseobj;
+                    foreach ($product->courses as $course) {
+                        $courseduration = !empty($course->duration_override)
+                            ? (int)$course->duration_override
+                            : $baseDuration;
+
+                        $res = $enrolplugin->enrol_or_extend_user(
+                            (int)$course->id,
+                            (int)$order->userid,
+                            $courseduration,
+                            $roleid
+                        );
+
+                        $DB->insert_record('local_payid_enrol_logs', (object)[
+                            'orderid' => $orderid,
+                            'voucherid' => 0,
+                            'userid' => (int)$order->userid,
+                            'courseid' => (int)$course->id,
+                            'timestart' => $res['timestart'],
+                            'timeend' => $res['timeend'],
+                            'action' => $res['action'],
+                            'timecreated' => $now,
+                        ]);
+
+                        $courseobj = clone $course;
+                        $courseobj->timeend = $res['timeend'];
+                        $enrolledcourses[$course->id] = $courseobj;
+                    }
                 }
             }
 
@@ -290,6 +409,7 @@ class order_manager {
             $order->timepaid = $now;
             $order->timemodified = $now;
             $DB->update_record('local_payid_orders', $order);
+            affiliate_manager::record_commission_for_order($order);
 
             $transaction->allow_commit();
 
@@ -415,6 +535,7 @@ class order_manager {
         $order->notes = trim(($order->notes ? $order->notes . "\n" : '') . 'Revoked: ' . $reason);
         $order->timemodified = $now;
         $DB->update_record('local_payid_orders', $order);
+        affiliate_manager::cancel_commission_for_order($orderid);
 
         $transaction->allow_commit();
 

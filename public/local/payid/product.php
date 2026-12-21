@@ -24,7 +24,10 @@
 
 require_once(__DIR__ . '/../../config.php');
 
+use local_payid\affiliate_manager;
 use local_payid\catalog_manager;
+
+affiliate_manager::capture_referral_from_request();
 
 $id = required_param('id', PARAM_INT);
 $product = catalog_manager::get_product($id, MUST_EXIST);
@@ -131,6 +134,19 @@ if ($owned) {
     echo html_writer::link($buynowurl, get_string('buynow', 'local_payid'), ['class' => 'btn btn-primary w-100 mb-2']);
     echo html_writer::link($addurl, get_string('addtocart', 'local_payid'), ['class' => 'btn btn-outline-primary w-100 mb-2']);
     echo html_writer::link(new moodle_url('/local/payid/redeem.php'), get_string('havevoucherbtn', 'local_payid'), ['class' => 'btn btn-outline-success w-100']);
+
+    // Corporate Bulk Seat Purchase form (auto-generates vouchers on payment).
+    echo html_writer::tag('hr', '');
+    echo html_writer::tag('h6', get_string('corporatebulktitle', 'local_payid'), ['class' => 'mb-2']);
+    echo html_writer::start_tag('form', ['method' => 'post', 'action' => (new moodle_url('/local/payid/cart.php'))->out(false)]);
+    echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'action', 'value' => 'buyseats']);
+    echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'productid', 'value' => $product->id]);
+    echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
+    echo html_writer::div('<label class="form-label small mb-1">' . get_string('seatcount', 'local_payid') . '</label><input type="number" name="seats" min="2" max="500" value="5" class="form-control form-control-sm" required>', 'mb-2');
+    echo html_writer::div('<input type="text" name="buyer_company" class="form-control form-control-sm" placeholder="' . s(get_string('buyercompanyplaceholder', 'local_payid')) . '">', 'mb-2');
+    echo html_writer::div('<input type="text" name="buyer_npwp" class="form-control form-control-sm" placeholder="' . s(get_string('buyernpwpplaceholder', 'local_payid')) . '">', 'mb-2');
+    echo html_writer::tag('button', get_string('buybulkseats', 'local_payid'), ['type' => 'submit', 'class' => 'btn btn-dark btn-sm w-100']);
+    echo html_writer::end_tag('form');
 } else {
     echo html_writer::link(new moodle_url(get_login_url()), get_string('logintobuy', 'local_payid'), ['class' => 'btn btn-primary w-100']);
 }

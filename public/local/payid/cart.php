@@ -84,9 +84,26 @@ if ($action === 'clear' && confirm_sesskey()) {
     redirect(new moodle_url('/local/payid/cart.php'), get_string('cartcleared', 'local_payid'), null, \core\output\notification::NOTIFY_INFO);
 }
 
-if ($action === 'checkout' && confirm_sesskey()) {
+if ($action === 'buyseats' && $productid > 0 && confirm_sesskey()) {
+    $seats = optional_param('seats', 2, PARAM_INT);
+    $bcompany = optional_param('buyer_company', '', PARAM_TEXT);
+    $bnpwp = optional_param('buyer_npwp', '', PARAM_TEXT);
     try {
-        $order = order_manager::create_order_from_cart((int)$USER->id, $couponcode);
+        $order = order_manager::create_corporate_seats_order((int)$USER->id, $productid, $seats, $bcompany, $bnpwp);
+        if ($order->status === 'paid') {
+            redirect(new moodle_url('/local/payid/invoice.php', ['id' => $order->id, 'paid' => 1]));
+        }
+        redirect(new moodle_url('/local/payid/checkout.php', ['orderid' => $order->id]));
+    } catch (\moodle_exception $e) {
+        redirect(new moodle_url('/local/payid/product.php', ['id' => $productid]), $e->getMessage(), null, \core\output\notification::NOTIFY_ERROR);
+    }
+}
+
+if ($action === 'checkout' && confirm_sesskey()) {
+    $bcompany = optional_param('buyer_company', '', PARAM_TEXT);
+    $bnpwp = optional_param('buyer_npwp', '', PARAM_TEXT);
+    try {
+        $order = order_manager::create_order_from_cart((int)$USER->id, $couponcode, $bcompany, $bnpwp);
         if ($order->status === 'paid') {
             redirect(
                 new moodle_url('/local/payid/invoice.php', ['id' => $order->id, 'paid' => 1]),
@@ -191,17 +208,26 @@ if ($calc['discount'] > 0) {
     echo html_writer::end_div();
 }
 
+if (!empty($calc['tax_amount']) && $calc['tax_amount'] > 0) {
+    echo html_writer::start_div('d-flex justify-content-between mb-2 text-muted');
+    echo html_writer::span(s($calc['tax_label']) . ' (' . rtrim(rtrim(number_format((float)$calc['tax_rate'], 2), '0'), '.') . '%)');
+    echo html_writer::span(catalog_manager::format_idr($calc['tax_amount'], $calc['currency']));
+    echo html_writer::end_div();
+}
+
 echo html_writer::tag('hr', '');
 echo html_writer::start_div('d-flex justify-content-between fs-5 fw-bold mb-3');
 echo html_writer::span(get_string('total', 'local_payid'));
 echo html_writer::span(catalog_manager::format_idr($calc['total'], $calc['currency']), 'text-primary');
 echo html_writer::end_div();
 
-// Proceed to checkout form.
+// Proceed to checkout form (with optional B2B Company & NPWP fields).
 echo html_writer::start_tag('form', ['method' => 'post', 'action' => $PAGE->url->out_omit_querystring()]);
 echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'action', 'value' => 'checkout']);
 echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
 echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'coupon', 'value' => $calc['coupon'] ? $calc['coupon']->code : '']);
+echo html_writer::div('<input type="text" name="buyer_company" class="form-control form-control-sm" placeholder="' . s(get_string('buyercompanyplaceholder', 'local_payid')) . '">', 'mb-2');
+echo html_writer::div('<input type="text" name="buyer_npwp" class="form-control form-control-sm" placeholder="' . s(get_string('buyernpwpplaceholder', 'local_payid')) . '">', 'mb-3');
 echo html_writer::tag('button', get_string('proceedtocheckout', 'local_payid'), ['type' => 'submit', 'class' => 'btn btn-primary w-100']);
 echo html_writer::end_tag('form');
 
