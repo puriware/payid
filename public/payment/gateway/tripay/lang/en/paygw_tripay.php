@@ -1,0 +1,21 @@
+<?php
+defined('MOODLE_INTERNAL') || die();
+
+$string['pluginname'] = 'Tripay (QRIS, VA, Alfamart, Indomaret)';
+$string['pluginname_desc'] = 'Accept Indonesian Rupiah (IDR) payments via Tripay (QRIS, Virtual Account, Alfamart, Indomaret).';
+$string['gatewayname'] = 'Tripay';
+$string['gatewaydescription'] = 'Pay via QRIS, Virtual Account (BCA, BRI, BNI, Mandiri, BSI, Permata), Alfamart, or Indomaret through Tripay.';
+$string['merchantcode'] = 'Merchant Code';
+$string['apikey'] = 'API Key';
+$string['privatekey'] = 'Private Key';
+$string['channel'] = 'Payment Channel';
+$string['environment'] = 'Environment';
+$string['sandbox'] = 'Sandbox (Testing)';
+$string['production'] = 'Production (Live)';
+$string['expiry_hours'] = 'Payment expiry (hours)';
+$string['webhookurl'] = 'Callback Webhook URL';
+$string['apierror'] = 'Tripay API error: {$a}';
+$string['privacy:metadata:paygw_tripay'] = 'Stores Tripay transaction records linked to Moodle payments.';
+$string['privacy:metadata:userid'] = 'The ID of the paying user.';
+$string['privacy:metadata:merchantref'] = 'The Tripay merchant reference.';
+$string['privacy:metadata:status'] = 'The transaction status.';

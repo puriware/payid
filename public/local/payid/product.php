@@ -1,0 +1,114 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+/**
+ * Product / Course Package Detail Page.
+ *
+ * @package    local_payid
+ * @copyright  2026 PayID Commerce
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+require_once(__DIR__ . '/../../config.php');
+
+use local_payid\catalog_manager;
+
+$id = required_param('id', PARAM_INT);
+$product = catalog_manager::get_product($id, MUST_EXIST);
+
+$context = context_system::instance();
+$PAGE->set_context($context);
+$PAGE->set_url(new moodle_url('/local/payid/product.php', ['id' => $id]));
+$PAGE->set_pagelayout('standard');
+$PAGE->set_title(format_string($product->name));
+$PAGE->set_heading(format_string($product->name));
+$PAGE->navbar->add(get_string('catalog', 'local_payid'), new moodle_url('/local/payid/index.php'));
+$PAGE->navbar->add(format_string($product->name));
+
+echo $OUTPUT->header();
+
+$durationlabel = catalog_manager::format_duration((int)$product->duration_value, (string)$product->duration_unit);
+$priceformatted = catalog_manager::format_idr((float)$product->price, $product->currency);
+$soldout = catalog_manager::is_sold_out($product);
+
+echo html_writer::start_div('row g-4');
+
+// Left column: description & included courses.
+echo html_writer::start_div('col-lg-8');
+echo html_writer::start_div('card mb-4');
+echo html_writer::start_div('card-body');
+echo html_writer::tag('h4', get_string('description'), ['class' => 'card-title']);
+echo format_text($product->description, $product->descriptionformat, ['context' => $context]);
+echo html_writer::end_div();
+echo html_writer::end_div();
+
+echo html_writer::start_div('card');
+echo html_writer::start_div('card-body');
+echo html_writer::tag('h4', get_string('includedcourses', 'local_payid') . ' (' . count($product->courses) . ')', ['class' => 'card-title mb-3']);
+echo html_writer::start_tag('ul', ['class' => 'list-group list-group-flush']);
+foreach ($product->courses as $c) {
+    $courseurl = new moodle_url('/course/view.php', ['id' => $c->id]);
+    $item = html_writer::tag('strong', html_writer::link($courseurl, format_string($c->fullname)));
+    if (!empty($c->summary)) {
+        $item .= html_writer::div(shorten_text(strip_tags(format_text($c->summary, $c->summaryformat)), 180), 'text-muted small mt-1');
+    }
+    echo html_writer::tag('li', $item, ['class' => 'list-group-item px-0']);
+}
+echo html_writer::end_tag('ul');
+echo html_writer::end_div();
+echo html_writer::end_div();
+echo html_writer::end_div();
+
+// Right column: pricing & purchase card.
+echo html_writer::start_div('col-lg-4');
+echo html_writer::start_div('card shadow-sm');
+echo html_writer::start_div('card-body');
+
+$typebadge = $product->type === 'bundle'
+    ? html_writer::span(get_string('type_bundle', 'local_payid'), 'badge bg-info text-dark mb-2')
+    : html_writer::span(get_string('type_single', 'local_payid'), 'badge bg-secondary mb-2');
+echo html_writer::div($typebadge);
+
+echo html_writer::tag('div', $priceformatted, ['class' => 'fs-3 fw-bold text-primary']);
+if (!empty($product->compare_price) && (float)$product->compare_price > (float)$product->price) {
+    echo html_writer::tag('del', catalog_manager::format_idr((float)$product->compare_price, $product->currency), ['class' => 'text-muted']);
+}
+
+echo html_writer::tag('hr', '');
+echo html_writer::tag('p', '<strong>' . get_string('accessduration', 'local_payid') . ':</strong> ' . s($durationlabel), ['class' => 'mb-2']);
+echo html_writer::tag('p', '<strong>' . get_string('productcode', 'local_payid') . ':</strong> ' . s($product->code), ['class' => 'mb-3 small text-muted']);
+
+if ($soldout) {
+    echo html_writer::tag('button', get_string('soldout', 'local_payid'), ['class' => 'btn btn-secondary w-100', 'disabled' => 'disabled']);
+} else if (isloggedin() && !isguestuser()) {
+    $addurl = new moodle_url('/local/payid/cart.php', [
+        'action' => 'add',
+        'productid' => $product->id,
+        'sesskey' => sesskey(),
+    ]);
+    echo html_writer::link($addurl, get_string('addtocart', 'local_payid'), ['class' => 'btn btn-primary w-100 mb-2']);
+    echo html_writer::link(new moodle_url('/local/payid/redeem.php'), get_string('havevoucherbtn', 'local_payid'), ['class' => 'btn btn-outline-success w-100']);
+} else {
+    echo html_writer::link(new moodle_url(get_login_url()), get_string('logintobuy', 'local_payid'), ['class' => 'btn btn-primary w-100']);
+}
+
+echo html_writer::end_div();
+echo html_writer::end_div();
+echo html_writer::end_div();
+
+echo html_writer::end_div();
+
+echo $OUTPUT->footer();

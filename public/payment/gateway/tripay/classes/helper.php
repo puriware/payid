@@ -1,0 +1,173 @@
+<?php
+namespace paygw_tripay;
+
+use core\http_client;
+use core_payment\helper as payment_helper;
+
+defined('MOODLE_INTERNAL') || die();
+
+/**
+ * Handles Tripay Closed Payment API calls and HMAC-SHA256 webhook verification.
+ */
+class helper {
+
+    public static function get_api_url(string $environment): string {
+        return $environment === 'production'
+            ? 'https://tripay.co.id/api/transaction/create'
+            : 'https://tripay.co.id/api-sandbox/transaction/create';
+    }
+
+    public static function create_transaction(
+        string $component,
+        string $paymentarea,
+        int $itemid,
+        string $description,
+        \stdClass $user
+    ): array {
+        global $DB;
+
+        $config = payment_helper::get_gateway_configuration($component, $paymentarea, $itemid, 'tripay');
+        $payable = payment_helper::get_payable($component, $paymentarea, $itemid);
+        $surcharge = payment_helper::get_gateway_surcharge('tripay');
+        $amount = (int)round(payment_helper::get_rounded_cost($payable->get_amount(), $payable->get_currency(), $surcharge));
+
+        $merchantcode = (string)($config['merchantcode'] ?? '');
+        $apikey = (string)($config['apikey'] ?? '');
+        $privatekey = (string)($config['privatekey'] ?? '');
+        $channel = (string)($config['channel'] ?? 'QRIS');
+        $merchantref = 'TPY-' . $itemid . '-' . time() . '-' . substr(bin2hex(random_bytes(3)), 0, 6);
+        $returnurl = payment_helper::get_success_url($component, $paymentarea, $itemid)->out(false);
+        $expiryhours = max(1, (int)($config['expiry_hours'] ?? 24));
+        $signature = hash_hmac('sha256', $merchantcode . $merchantref . $amount, $privatekey);
+
+        $payload = [
+            'method' => $channel,
+            'merchant_ref' => $merchantref,
+            'amount' => $amount,
+            'customer_name' => fullname($user),
+            'customer_email' => $user->email,
+            'customer_phone' => $user->phone1 ?: '08000000000',
+            'order_items' => [[
+                'sku' => $component . '-' . $itemid,
+                'name' => \core_text::substr(strip_tags($description), 0, 100),
+                'price' => $amount,
+                'quantity' => 1,
+            ]],
+            'return_url' => $returnurl,
+            'expired_time' => time() + ($expiryhours * HOURSECS),
+            'signature' => $signature,
+        ];
+
+        $client = new http_client();
+        $response = $client->post(self::get_api_url($config['environment'] ?? 'sandbox'), [
+            'headers' => [
+                'Accept' => 'application/json',
+                'Authorization' => 'Bearer ' . $apikey,
+            ],
+            'json' => $payload,
+            'http_errors' => false,
+        ]);
+
+        $statuscode = $response->getStatusCode();
+        $body = json_decode((string)$response->getBody(), true);
+        if ($statuscode < 200 || $statuscode >= 300 || empty($body['success']) || empty($body['data']['checkout_url'])) {
+            $err = $body['message'] ?? ('HTTP ' . $statuscode);
+            throw new \moodle_exception('apierror', 'paygw_tripay', '', $err);
+        }
+
+        $now = time();
+        $DB->insert_record('paygw_tripay', (object)[
+            'paymentid' => 0,
+            'accountid' => $payable->get_account_id(),
+            'component' => $component,
+            'paymentarea' => $paymentarea,
+            'itemid' => $itemid,
+            'userid' => (int)$user->id,
+            'merchant_ref' => $merchantref,
+            'reference' => $body['data']['reference'] ?? '',
+            'checkout_url' => $body['data']['checkout_url'],
+            'amount' => $amount,
+            'currency' => $payable->get_currency(),
+            'status' => 'pending',
+            'payment_method' => $channel,
+            'timecreated' => $now,
+            'timemodified' => $now,
+        ]);
+
+        if ($component === 'local_payid' && class_exists('\local_payid\order_manager')) {
+            \local_payid\order_manager::update_status($itemid, 'waiting_payment', 'tripay');
+        }
+
+        return [
+            'redirecturl' => $body['data']['checkout_url'],
+            'merchantref' => $merchantref,
+        ];
+    }
+
+    public static function handle_webhook(string $rawjson, string $receivedsignature): array {
+        global $DB;
+
+        $data = json_decode($rawjson, true);
+        if (!is_array($data) || empty($data['merchant_ref'])) {
+            return ['httpcode' => 400, 'message' => 'Invalid payload'];
+        }
+
+        $merchantref = (string)$data['merchant_ref'];
+        $lockfactory = \core\lock\lock_config::get_lock_factory('paygw_tripay');
+        $lock = $lockfactory->get_lock('tpy_' . sha1($merchantref), 15);
+        if (!$lock) {
+            return ['httpcode' => 503, 'message' => 'Busy'];
+        }
+
+        try {
+            $tx = $DB->get_record('paygw_tripay', ['merchant_ref' => $merchantref]);
+            if (!$tx) {
+                return ['httpcode' => 404, 'message' => 'Transaction not found'];
+            }
+
+            $config = payment_helper::get_gateway_configuration($tx->component, $tx->paymentarea, (int)$tx->itemid, 'tripay');
+            $privatekey = (string)($config['privatekey'] ?? '');
+            $expected = hash_hmac('sha256', $rawjson, $privatekey);
+            if ($privatekey === '' || !hash_equals($expected, $receivedsignature)) {
+                return ['httpcode' => 403, 'message' => 'Invalid signature'];
+            }
+
+            $status = strtoupper((string)($data['status'] ?? ''));
+            $tx->raw_notification = $rawjson;
+            $tx->timemodified = time();
+
+            if ($status === 'PAID') {
+                if ((int)$tx->paymentid === 0) {
+                    $paymentid = payment_helper::save_payment(
+                        (int)$tx->accountid,
+                        $tx->component,
+                        $tx->paymentarea,
+                        (int)$tx->itemid,
+                        (int)$tx->userid,
+                        (float)$tx->amount,
+                        $tx->currency,
+                        'tripay'
+                    );
+                    $tx->paymentid = $paymentid;
+                    $tx->status = 'paid';
+                    $DB->update_record('paygw_tripay', $tx);
+                    payment_helper::deliver_order($tx->component, $tx->paymentarea, (int)$tx->itemid, $paymentid, (int)$tx->userid);
+                }
+                return ['httpcode' => 200, 'message' => 'OK'];
+            }
+
+            if (in_array($status, ['EXPIRED', 'FAILED'], true)) {
+                $mapped = strtolower($status);
+                $tx->status = $mapped;
+                $DB->update_record('paygw_tripay', $tx);
+                if ($tx->component === 'local_payid' && class_exists('\local_payid\order_manager')) {
+                    \local_payid\order_manager::update_status((int)$tx->itemid, $mapped, 'tripay');
+                }
+            }
+
+            return ['httpcode' => 200, 'message' => 'OK'];
+        } finally {
+            $lock->release();
+        }
+    }
+}

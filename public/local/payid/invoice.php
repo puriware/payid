@@ -1,0 +1,142 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+/**
+ * Printable Invoice Page for local_payid.
+ *
+ * @package    local_payid
+ * @copyright  2026 PayID Commerce
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+require_once(__DIR__ . '/../../config.php');
+
+use local_payid\catalog_manager;
+use local_payid\order_manager;
+
+require_login();
+$id = required_param('id', PARAM_INT);
+$paidnotice = optional_param('paid', 0, PARAM_INT);
+
+$order = order_manager::get_order($id);
+$context = context_system::instance();
+
+if (!$order || ((int)$order->userid !== (int)$USER->id && !has_capability('local/payid:viewreports', $context))) {
+    throw new moodle_exception('ordernotfound', 'local_payid');
+}
+
+$buyer = $DB->get_record('user', ['id' => $order->userid], '*', MUST_EXIST);
+
+$PAGE->set_context($context);
+$PAGE->set_url(new moodle_url('/local/payid/invoice.php', ['id' => $id]));
+$PAGE->set_pagelayout('standard');
+$PAGE->set_title(get_string('invoice', 'local_payid') . ' ' . $order->order_number);
+$PAGE->set_heading(get_string('invoice', 'local_payid'));
+
+echo $OUTPUT->header();
+
+if ($paidnotice && $order->status === 'paid') {
+    echo $OUTPUT->notification(get_string('paymentcompletednotice', 'local_payid'), 'success');
+}
+
+$companyname = get_config('local_payid', 'companyname') ?: $SITE->fullname;
+$companyaddress = get_config('local_payid', 'companyaddress') ?: '';
+
+echo html_writer::start_div('card shadow-sm payid-invoice');
+echo html_writer::start_div('card-body p-4');
+
+echo html_writer::start_div('d-flex justify-content-between flex-wrap mb-4');
+echo html_writer::div(
+    html_writer::tag('h3', format_string($companyname), ['class' => 'mb-1']) .
+    ($companyaddress ? html_writer::tag('div', nl2br(s($companyaddress)), ['class' => 'text-muted small']) : '')
+);
+echo html_writer::div(
+    html_writer::tag('h4', 'INVOICE', ['class' => 'mb-1 text-end']) .
+    html_writer::tag('div', '<strong>#' . s($order->order_number) . '</strong>', ['class' => 'text-end']) .
+    html_writer::tag('div', userdate($order->timecreated), ['class' => 'text-muted small text-end'])
+);
+echo html_writer::end_div();
+
+echo html_writer::start_div('row mb-4');
+echo html_writer::div(
+    html_writer::tag('strong', get_string('billedto', 'local_payid')) . '<br>' .
+    fullname($buyer) . '<br>' . s($buyer->email),
+    'col-md-6'
+);
+echo html_writer::div(
+    html_writer::tag('strong', get_string('orderstatus', 'local_payid')) . ': ' .
+    html_writer::span(get_string('status_' . $order->status, 'local_payid'), 'badge ' . ($order->status === 'paid' ? 'bg-success' : 'bg-warning text-dark')) . '<br>' .
+    ($order->gateway ? html_writer::tag('span', get_string('gateway', 'local_payid') . ': ' . s(strtoupper($order->gateway)), ['class' => 'small']) . '<br>' : '') .
+    ($order->timepaid ? html_writer::tag('span', get_string('paidat', 'local_payid') . ': ' . userdate($order->timepaid), ['class' => 'small']) : ''),
+    'col-md-6 text-md-end'
+);
+echo html_writer::end_div();
+
+$table = new html_table();
+$table->attributes['class'] = 'table table-bordered';
+$table->head = [get_string('product', 'local_payid'), get_string('type', 'local_payid'), get_string('price', 'local_payid')];
+foreach ($order->items as $item) {
+    $table->data[] = [
+        format_string($item->product_name),
+        get_string('type_' . $item->product_type, 'local_payid'),
+        catalog_manager::format_idr((float)$item->price, $order->currency),
+    ];
+}
+echo html_writer::table($table);
+
+echo html_writer::start_div('text-end mt-3');
+echo html_writer::div(get_string('subtotal', 'local_payid') . ': ' . catalog_manager::format_idr((float)$order->subtotal, $order->currency));
+if ((float)$order->discount_amount > 0) {
+    echo html_writer::div(get_string('discount', 'local_payid') . ': - ' . catalog_manager::format_idr((float)$order->discount_amount, $order->currency), 'text-success');
+}
+echo html_writer::div('<strong>' . get_string('total', 'local_payid') . ': ' . catalog_manager::format_idr((float)$order->total_amount, $order->currency) . '</strong>', 'fs-5 mt-1');
+echo html_writer::end_div();
+
+if ($order->status === 'paid' && !empty($order->enrol_logs)) {
+    echo html_writer::tag('hr', '');
+    echo html_writer::tag('h5', get_string('activatedcourses', 'local_payid'));
+    echo html_writer::start_tag('ul', ['class' => 'list-group mb-3']);
+    foreach ($order->enrol_logs as $log) {
+        if ($log->action === 'revoke') {
+            continue;
+        }
+        $c = $DB->get_record('course', ['id' => $log->courseid], 'id, fullname');
+        if (!$c) {
+            continue;
+        }
+        $exp = !empty($log->timeend) ? userdate($log->timeend) : get_string('duration_lifetime', 'local_payid');
+        echo html_writer::tag('li',
+            html_writer::link(new moodle_url('/course/view.php', ['id' => $c->id]), format_string($c->fullname), ['class' => 'fw-bold']) .
+            ' &mdash; ' . get_string('validuntil', 'local_payid') . ': ' . $exp,
+            ['class' => 'list-group-item']
+        );
+    }
+    echo html_writer::end_tag('ul');
+}
+
+echo html_writer::start_div('d-flex justify-content-between mt-4 d-print-none');
+echo html_writer::link(new moodle_url('/local/payid/orders.php'), '&larr; ' . get_string('myorders', 'local_payid'), ['class' => 'btn btn-outline-secondary']);
+echo html_writer::tag('button', get_string('printinvoice', 'local_payid'), [
+    'type' => 'button',
+    'class' => 'btn btn-primary',
+    'onclick' => 'window.print()',
+]);
+echo html_writer::end_div();
+
+echo html_writer::end_div();
+echo html_writer::end_div();
+
+echo $OUTPUT->footer();

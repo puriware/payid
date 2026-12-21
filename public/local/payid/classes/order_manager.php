@@ -1,0 +1,325 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+/**
+ * Order, Invoice & Fulfilment Manager for local_payid.
+ *
+ * @package    local_payid
+ * @copyright  2026 PayID Commerce
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+namespace local_payid;
+
+defined('MOODLE_INTERNAL') || die();
+
+/**
+ * Manages checkout order creation, idempotent fulfilment, and revocation.
+ */
+class order_manager {
+
+    /**
+     * Generate a unique sequential invoice/order number (e.g. INV-202612-00001).
+     *
+     * @return string
+     */
+    public static function generate_order_number(): string {
+        global $DB;
+        $prefix = strtoupper(trim((string)get_config('local_payid', 'invoiceprefix'))) ?: 'INV';
+        $ym = date('Ym');
+        $pattern = "{$prefix}-{$ym}-%";
+        $count = $DB->count_records_select(
+            'local_payid_orders',
+            $DB->sql_like('order_number', ':pat'),
+            ['pat' => $pattern]
+        );
+        $seq = $count + 1;
+        while (true) {
+            $candidate = sprintf('%s-%s-%05d', $prefix, $ym, $seq);
+            if (!$DB->record_exists('local_payid_orders', ['order_number' => $candidate])) {
+                return $candidate;
+            }
+            $seq++;
+        }
+    }
+
+    /**
+     * Create an order from the user's current shopping cart.
+     *
+     * @param int $userid
+     * @param string $couponcode
+     * @return \stdClass Created order record
+     */
+    public static function create_order_from_cart(int $userid, string $couponcode = ''): \stdClass {
+        global $DB;
+
+        $calc = cart_manager::calculate_totals($userid, $couponcode);
+        if (empty($calc['items'])) {
+            throw new \moodle_exception('cartempty', 'local_payid');
+        }
+        if ($calc['couponerror'] !== null) {
+            throw new \moodle_exception('invalidcoupon', 'local_payid', '', $calc['couponerror']);
+        }
+        if ($calc['total'] > 0 && empty($calc['accountid'])) {
+            throw new \moodle_exception('noaccountconfigured', 'local_payid');
+        }
+
+        // Verify all paid items share the same payment account.
+        foreach ($calc['items'] as $item) {
+            if (catalog_manager::is_sold_out($item)) {
+                throw new \moodle_exception('productsoldout', 'local_payid');
+            }
+            if ($calc['total'] > 0 && !empty($item->accountid) && (int)$item->accountid !== $calc['accountid']) {
+                throw new \moodle_exception('mixedpaymentaccounts', 'local_payid');
+            }
+        }
+
+        $now = time();
+        $expiryhours = max(1, (int)get_config('local_payid', 'orderexpiryhours') ?: 24);
+        $transaction = $DB->start_delegated_transaction();
+
+        $order = (object)[
+            'order_number' => self::generate_order_number(),
+            'userid' => $userid,
+            'accountid' => $calc['accountid'],
+            'subtotal' => $calc['subtotal'],
+            'discount_amount' => $calc['discount'],
+            'total_amount' => $calc['total'],
+            'currency' => $calc['currency'],
+            'couponid' => $calc['coupon'] ? (int)$calc['coupon']->id : 0,
+            'status' => 'pending',
+            'paymentid' => 0,
+            'gateway' => '',
+            'notes' => '',
+            'timepaid' => 0,
+            'timeexpired' => $now + ($expiryhours * HOURSECS),
+            'timecreated' => $now,
+            'timemodified' => $now,
+        ];
+        $order->id = (int)$DB->insert_record('local_payid_orders', $order);
+
+        foreach ($calc['items'] as $item) {
+            $durationseconds = catalog_manager::duration_to_seconds(
+                (int)$item->duration_value,
+                (string)$item->duration_unit
+            );
+            $DB->insert_record('local_payid_order_items', (object)[
+                'orderid' => $order->id,
+                'productid' => (int)$item->id,
+                'product_name' => $item->name,
+                'product_type' => $item->type,
+                'price' => (float)$item->price,
+                'duration_seconds' => $durationseconds,
+                'quantity' => (int)$item->quantity,
+            ]);
+        }
+
+        // Clear cart after order snapshot is persisted.
+        cart_manager::clear_cart($userid);
+
+        $transaction->allow_commit();
+
+        // If 100% discounted (total == 0), deliver immediately without payment gateway.
+        if ((float)$order->total_amount <= 0.0) {
+            self::deliver_order($order->id, 0, $userid, 'free');
+            $order = $DB->get_record('local_payid_orders', ['id' => $order->id], '*', MUST_EXIST);
+        } else {
+            notifier::send_order_created($order);
+        }
+
+        return $order;
+    }
+
+    /**
+     * Get full order details with line items and user info.
+     *
+     * @param int $orderid
+     * @return \stdClass|false
+     */
+    public static function get_order(int $orderid) {
+        global $DB;
+        $order = $DB->get_record('local_payid_orders', ['id' => $orderid]);
+        if (!$order) {
+            return false;
+        }
+        $order->items = $DB->get_records('local_payid_order_items', ['orderid' => $orderid], 'id ASC');
+        $order->enrol_logs = $DB->get_records('local_payid_enrol_logs', ['orderid' => $orderid], 'id ASC');
+        return $order;
+    }
+
+    /**
+     * Deliver an order idempotently: mark paid, enrol/extend user in all courses, notify user.
+     *
+     * Safe to call multiple times (e.g. concurrent browser callback + server webhook).
+     *
+     * @param int $orderid
+     * @param int $paymentid Core payment table ID (0 for free/manual)
+     * @param int $userid
+     * @param string $gateway
+     * @return bool
+     */
+    public static function deliver_order(int $orderid, int $paymentid, int $userid, string $gateway = ''): bool {
+        global $DB;
+
+        $lockfactory = \core\lock\lock_config::get_lock_factory('local_payid_order');
+        $lock = $lockfactory->get_lock('order_' . $orderid, 15);
+        if (!$lock) {
+            return false;
+        }
+
+        try {
+            $order = $DB->get_record('local_payid_orders', ['id' => $orderid], '*', MUST_EXIST);
+
+            // Idempotency guard: already delivered!
+            if ($order->status === 'paid') {
+                return true;
+            }
+
+            /** @var \enrol_payid_plugin $enrolplugin */
+            $enrolplugin = enrol_get_plugin('payid');
+            if (!$enrolplugin) {
+                throw new \moodle_exception('enrolpluginmissing', 'local_payid');
+            }
+
+            if ($gateway === '' && $paymentid > 0) {
+                $gateway = (string)$DB->get_field('payments', 'gateway', ['id' => $paymentid]);
+            }
+
+            $now = time();
+            $items = $DB->get_records('local_payid_order_items', ['orderid' => $orderid]);
+
+            $transaction = $DB->start_delegated_transaction();
+
+            $enrolledcourses = [];
+            foreach ($items as $item) {
+                $product = catalog_manager::get_product((int)$item->productid);
+                if (!$product || empty($product->courses)) {
+                    continue;
+                }
+                $roleid = !empty($product->roleid) ? (int)$product->roleid : null;
+                $baseDuration = (int)$item->duration_seconds * max(1, (int)$item->quantity);
+
+                foreach ($product->courses as $course) {
+                    $courseduration = !empty($course->duration_override)
+                        ? (int)$course->duration_override
+                        : $baseDuration;
+
+                    $res = $enrolplugin->enrol_or_extend_user(
+                        (int)$course->id,
+                        (int)$order->userid,
+                        $courseduration,
+                        $roleid
+                    );
+
+                    $DB->insert_record('local_payid_enrol_logs', (object)[
+                        'orderid' => $orderid,
+                        'voucherid' => 0,
+                        'userid' => (int)$order->userid,
+                        'courseid' => (int)$course->id,
+                        'timestart' => $res['timestart'],
+                        'timeend' => $res['timeend'],
+                        'action' => $res['action'],
+                        'timecreated' => $now,
+                    ]);
+
+                    $courseobj = clone $course;
+                    $courseobj->timeend = $res['timeend'];
+                    $enrolledcourses[$course->id] = $courseobj;
+                }
+            }
+
+            if (!empty($order->couponid)) {
+                coupon_manager::mark_used((int)$order->couponid);
+            }
+
+            $order->status = 'paid';
+            $order->paymentid = $paymentid;
+            $order->gateway = $gateway;
+            $order->timepaid = $now;
+            $order->timemodified = $now;
+            $DB->update_record('local_payid_orders', $order);
+
+            $transaction->allow_commit();
+
+            notifier::send_payment_success($order, array_values($enrolledcourses));
+
+            return true;
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /**
+     * Update non-paid order status (e.g. waiting_payment, expired, failed, cancelled).
+     *
+     * @param int $orderid
+     * @param string $status
+     * @param string $gateway
+     */
+    public static function update_status(int $orderid, string $status, string $gateway = ''): void {
+        global $DB;
+        $order = $DB->get_record('local_payid_orders', ['id' => $orderid]);
+        if (!$order || $order->status === 'paid') {
+            return;
+        }
+        $order->status = $status;
+        if ($gateway !== '') {
+            $order->gateway = $gateway;
+        }
+        $order->timemodified = time();
+        $DB->update_record('local_payid_orders', $order);
+    }
+
+    /**
+     * Refund/revoke an order and suspend enrolled courses for that user.
+     *
+     * @param int $orderid
+     * @param string $reason
+     */
+    public static function revoke_order(int $orderid, string $reason = ''): void {
+        global $DB;
+        $order = $DB->get_record('local_payid_orders', ['id' => $orderid], '*', MUST_EXIST);
+        /** @var \enrol_payid_plugin $enrolplugin */
+        $enrolplugin = enrol_get_plugin('payid');
+
+        $logs = $DB->get_records('local_payid_enrol_logs', ['orderid' => $orderid]);
+        $now = time();
+
+        $transaction = $DB->start_delegated_transaction();
+        foreach ($logs as $log) {
+            if ($enrolplugin) {
+                $enrolplugin->suspend_user_course((int)$log->courseid, (int)$order->userid);
+            }
+            $DB->insert_record('local_payid_enrol_logs', (object)[
+                'orderid' => $orderid,
+                'voucherid' => 0,
+                'userid' => (int)$order->userid,
+                'courseid' => (int)$log->courseid,
+                'timestart' => 0,
+                'timeend' => 0,
+                'action' => 'revoke',
+                'timecreated' => $now,
+            ]);
+        }
+
+        $order->status = 'refunded';
+        $order->notes = trim(($order->notes ? $order->notes . "\n" : '') . 'Revoked: ' . $reason);
+        $order->timemodified = $now;
+        $DB->update_record('local_payid_orders', $order);
+
+        $transaction->allow_commit();
+    }
+}

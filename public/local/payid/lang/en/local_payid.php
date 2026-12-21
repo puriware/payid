@@ -1,0 +1,257 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+/**
+ * English language strings for local_payid.
+ *
+ * @package    local_payid
+ * @copyright  2026 PayID Commerce
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+$string['pluginname'] = 'PayID Commerce';
+$string['generalsettings'] = 'General Settings';
+$string['invoiceprefix'] = 'Invoice number prefix';
+$string['invoiceprefix_desc'] = 'Prefix used for generated invoice numbers (e.g. INV -> INV-202612-00001).';
+$string['orderexpiryhours'] = 'Unpaid order expiry (hours)';
+$string['orderexpiryhours_desc'] = 'Number of hours before a pending order automatically expires.';
+$string['reminderdays'] = 'Expiry reminder days';
+$string['reminderdays_desc'] = 'Comma-separated list of days before enrolment expiry to send reminder notifications (e.g. 7,3,1).';
+$string['companyname'] = 'Institution / Company name';
+$string['companyname_desc'] = 'Displayed on printed invoices. Defaults to Moodle site name if empty.';
+$string['companyaddress'] = 'Institution / Company address';
+$string['companyaddress_desc'] = 'Displayed on printed invoices.';
+
+// Navigation & Pages.
+$string['catalog'] = 'Course Catalog';
+$string['cart'] = 'Shopping Cart';
+$string['checkout'] = 'Checkout';
+$string['myorders'] = 'My Orders';
+$string['invoice'] = 'Invoice';
+$string['redeemvoucher'] = 'Redeem Voucher';
+$string['dashboard'] = 'Commerce Dashboard';
+$string['admindashboard'] = 'Admin Dashboard';
+$string['manageproducts'] = 'Manage Courses & Packages';
+$string['managecoupons'] = 'Manage Discount Coupons';
+$string['managevouchers'] = 'Manage Enrolment Vouchers';
+$string['manageorders'] = 'Manage Orders & Reports';
+
+// Products & Catalog.
+$string['product'] = 'Product';
+$string['productcode'] = 'Product code';
+$string['productname'] = 'Product / Package name';
+$string['productcodeexists'] = 'This product code is already in use.';
+$string['addproduct'] = 'Add Course / Package';
+$string['editproduct'] = 'Edit Course / Package';
+$string['productsaved'] = 'Product saved successfully.';
+$string['productdeleted'] = 'Product deleted or archived.';
+$string['noproducts'] = 'No courses or packages are currently available.';
+$string['productnotavailable'] = 'This product is no longer available.';
+$string['productsoldout'] = 'This product has reached its maximum sales quota.';
+$string['soldout'] = 'Sold Out';
+$string['type'] = 'Type';
+$string['type_single'] = 'Single Course';
+$string['type_bundle'] = 'Course Package';
+$string['filter_all'] = 'All';
+$string['searchplaceholder'] = 'Search courses or packages...';
+$string['includedcourses'] = 'Included Courses';
+$string['selectcourses'] = 'Select one or more courses';
+$string['morecourses'] = 'more courses';
+$string['price'] = 'Price';
+$string['priceidr'] = 'Price (IDR)';
+$string['comparepriceidr'] = 'Compare-at / Original Price (IDR, optional)';
+$string['invalidprice'] = 'Price cannot be negative.';
+$string['accessduration'] = 'Access duration';
+$string['assignrole'] = 'Assigned role';
+$string['maxsales'] = 'Max sales quota (0 = unlimited)';
+$string['salestart'] = 'Sale start date';
+$string['saleend'] = 'Sale end date';
+$string['sortorder'] = 'Sort order';
+$string['prodstatus_active'] = 'Active';
+$string['prodstatus_draft'] = 'Draft';
+$string['prodstatus_archived'] = 'Archived';
+$string['duration_lifetime'] = 'Lifetime access';
+$string['duration_day'] = '{$a} day(s)';
+$string['duration_week'] = '{$a} week(s)';
+$string['duration_month'] = '{$a} month(s)';
+$string['duration_year'] = '{$a} year(s)';
+$string['unit_lifetime'] = 'Lifetime (Unlimited)';
+$string['unit_day'] = 'Day(s)';
+$string['unit_week'] = 'Week(s)';
+$string['unit_month'] = 'Month(s)';
+$string['unit_year'] = 'Year(s)';
+$string['unit_followproduct'] = 'Follow product duration';
+$string['viewdetails'] = 'Details';
+$string['browsecatalog'] = 'Browse Catalog';
+$string['logintobuy'] = 'Log in to Buy';
+
+// Cart & Checkout.
+$string['addtocart'] = 'Add to Cart';
+$string['addedtocart'] = 'Item added to your shopping cart.';
+$string['removedfromcart'] = 'Item removed from cart.';
+$string['cartcleared'] = 'Shopping cart cleared.';
+$string['clearcart'] = 'Clear Cart';
+$string['cartempty'] = 'Your shopping cart is empty.';
+$string['continueshopping'] = 'Continue Shopping';
+$string['ordersummary'] = 'Order Summary';
+$string['subtotal'] = 'Subtotal';
+$string['discount'] = 'Discount';
+$string['total'] = 'Total';
+$string['proceedtocheckout'] = 'Proceed to Checkout';
+$string['paynow'] = 'Pay Now';
+$string['paymentdescription'] = 'PayID Order {$a}';
+$string['noaccountconfigured'] = 'No active payment account is configured for this product.';
+$string['mixedpaymentaccounts'] = 'Items in your cart belong to different payment accounts. Please purchase them separately.';
+$string['nogatewaysavailable'] = 'No Indonesian payment gateway (IDR) is currently enabled on this payment account. Please contact the administrator.';
+$string['orderfreecompleted'] = 'Your order is 100% discounted and your course access has been activated!';
+$string['ordercannotbepaid'] = 'This order can no longer be paid.';
+$string['enrolpluginmissing'] = 'The enrol_payid plugin is not installed or enabled.';
+
+// Coupons.
+$string['couponcode'] = 'Coupon code';
+$string['couponplaceholder'] = 'Enter coupon code';
+$string['applycoupon'] = 'Apply';
+$string['couponapplied'] = 'Coupon {$a} applied!';
+$string['addcoupon'] = 'Add Discount Coupon';
+$string['editcoupon'] = 'Edit Discount Coupon';
+$string['couponsaved'] = 'Coupon saved.';
+$string['coupondeleted'] = 'Coupon deleted.';
+$string['nocoupons'] = 'No discount coupons found.';
+$string['discounttype'] = 'Discount type';
+$string['discount_percent'] = 'Percentage (%)';
+$string['discount_fixed'] = 'Fixed Amount (IDR)';
+$string['discountvalue'] = 'Discount value';
+$string['minpurchase'] = 'Minimum purchase (IDR)';
+$string['maxdiscount'] = 'Max discount cap (IDR, 0 = no cap)';
+$string['maxuses'] = 'Max total uses (0 = unlimited)';
+$string['maxusesperuser'] = 'Max uses per user';
+$string['restrictproduct'] = 'Restrict to product';
+$string['allproducts'] = 'All products';
+$string['validfrom'] = 'Valid from';
+$string['validuntil'] = 'Valid until';
+$string['enabled'] = 'Enabled';
+$string['usage'] = 'Usage';
+$string['invalidcoupon'] = 'Invalid coupon: {$a}';
+$string['coupon_invalid'] = 'Coupon code is invalid or disabled.';
+$string['coupon_notstarted'] = 'This coupon is not active yet.';
+$string['coupon_expired'] = 'This coupon has expired.';
+$string['coupon_exhausted'] = 'This coupon has reached its usage limit.';
+$string['coupon_userlimit'] = 'You have already used this coupon the maximum number of times.';
+$string['coupon_productmismatch'] = 'This coupon does not apply to the items in your cart.';
+$string['coupon_minpurchase'] = 'Minimum purchase of {$a} is required for this coupon.';
+
+// Vouchers.
+$string['vouchercode'] = 'Voucher code';
+$string['havevoucherbtn'] = 'Have a Voucher? Redeem Here';
+$string['entervouchercode'] = 'Enter Your Enrolment Voucher Code';
+$string['redeemvoucher_help'] = 'Enter a voucher code provided by the administrator to immediately enrol in your course or course package.';
+$string['generatevouchers'] = 'Generate Vouchers';
+$string['voucher_prefix'] = 'Code prefix';
+$string['voucher_count'] = 'Number of vouchers (1-1000)';
+$string['voucher_targetproduct'] = 'Target Product / Package';
+$string['voucher_targetcourse'] = 'OR Direct Target Course';
+$string['voucher_maxuses'] = 'Max uses per voucher code';
+$string['notes'] = 'Notes / Batch label';
+$string['batch'] = 'Batch';
+$string['allbatches'] = 'All batches';
+$string['target'] = 'Target';
+$string['novouchers'] = 'No enrolment vouchers generated yet.';
+$string['voucherdeleted'] = 'Voucher deleted.';
+$string['vouchersgenerated'] = 'Successfully generated {$a->count} voucher(s) in batch {$a->batch}.';
+$string['voucher_targetrequired'] = 'Please select either a target Product/Package or a target Course.';
+$string['voucher_countrange'] = 'Voucher count must be between 1 and 1000.';
+$string['voucher_generatefailed'] = 'Failed to generate unique voucher codes. Please try again.';
+$string['voucher_invalid'] = 'Voucher code is invalid or disabled.';
+$string['voucher_busy'] = 'Voucher redemption is temporarily busy. Please try again.';
+$string['voucher_notstarted'] = 'This voucher is not active yet.';
+$string['voucher_expired'] = 'This voucher has expired.';
+$string['voucher_exhausted'] = 'This voucher has already been fully used.';
+$string['voucher_alreadyused'] = 'You have already redeemed this voucher.';
+$string['voucher_nocourses'] = 'No courses are linked to this voucher.';
+$string['voucher_wrongcourse'] = 'This voucher is not valid for this course.';
+$string['voucher_redeemed_title'] = 'Voucher Redeemed Successfully!';
+$string['voucher_redeemed_desc'] = 'Voucher {$a} has been applied. You are now enrolled in the following course(s):';
+$string['gotomycourses'] = 'Go to My Courses';
+
+// Orders & Reports.
+$string['ordernumber'] = 'Order #';
+$string['orderstatus'] = 'Status';
+$string['gateway'] = 'Gateway';
+$string['ordernotfound'] = 'Order not found.';
+$string['noorders'] = 'No orders found.';
+$string['viewinvoice'] = 'Invoice';
+$string['printinvoice'] = 'Print Invoice';
+$string['billedto'] = 'Billed To';
+$string['paidat'] = 'Paid At';
+$string['activatedcourses'] = 'Activated Course Access';
+$string['paymentcompletednotice'] = 'Payment confirmed! Your course access is now active.';
+$string['markpaid'] = 'Mark Paid & Enrol';
+$string['revokeaccess'] = 'Revoke / Refund';
+$string['ordermarkedpaid'] = 'Order marked as paid and user enrolled.';
+$string['orderrevoked'] = 'Order refunded and course access suspended.';
+$string['exportcsv'] = 'Export CSV';
+$string['totalrevenue'] = 'Total Revenue';
+$string['paidorders'] = 'Paid Orders';
+$string['pendingorders'] = 'Pending Orders';
+$string['activeproducts'] = 'Active Products';
+$string['vouchersredeemed'] = 'Vouchers Redeemed';
+$string['recentorders'] = 'Recent Orders';
+$string['status_pending'] = 'Pending';
+$string['status_waiting_payment'] = 'Waiting Payment';
+$string['status_paid'] = 'Paid';
+$string['status_expired'] = 'Expired';
+$string['status_failed'] = 'Failed';
+$string['status_cancelled'] = 'Cancelled';
+$string['status_refunded'] = 'Refunded';
+
+// Tasks & Notifications.
+$string['task_expire_orders'] = 'Expire overdue pending PayID orders';
+$string['task_expiry_reminders'] = 'Send course access expiry reminders';
+$string['messageprovider:order_created'] = 'Order created confirmation';
+$string['messageprovider:payment_success'] = 'Payment confirmed and course access activated';
+$string['messageprovider:voucher_redeemed'] = 'Voucher redeemed confirmation';
+$string['messageprovider:enrolment_expiring'] = 'Course access expiring reminder';
+$string['msg_order_created_subject'] = 'Order {$a->ordernumber} created ({$a->amount})';
+$string['msg_order_created_body'] = "Your order {\$a->ordernumber} for {\$a->amount} has been created.\n\nComplete your payment here: {\$a->url}";
+$string['msg_payment_success_subject'] = 'Payment confirmed for order {$a->ordernumber}';
+$string['msg_payment_success_body'] = "Thank you! Your payment of {\$a->amount} for order {\$a->ordernumber} is confirmed.\n\nActivated courses: {\$a->courses}\nInvoice: {\$a->url}";
+$string['msg_voucher_redeemed_subject'] = 'Voucher {$a->code} redeemed successfully';
+$string['msg_voucher_redeemed_body'] = "Your voucher {\$a->code} has been redeemed.\n\nEnrolled courses: {\$a->courses}\nStart learning: {\$a->url}";
+$string['msg_expiry_reminder_subject'] = 'Course access expiring in {$a->days} day(s): {$a->coursename}';
+$string['msg_expiry_reminder_body'] = "Your access to {\$a->coursename} will expire on {\$a->expirydate}.\n\nRenew anytime to extend your duration seamlessly: {\$a->url}";
+
+// Capabilities.
+$string['payid:manageproducts'] = 'Manage PayID courses and packages';
+$string['payid:managecoupons'] = 'Manage PayID discount coupons';
+$string['payid:managevouchers'] = 'Generate and manage PayID enrolment vouchers';
+$string['payid:viewreports'] = 'View PayID sales dashboard and reports';
+$string['payid:manageorders'] = 'Manually mark paid or revoke PayID orders';
+$string['payid:purchase'] = 'Purchase courses and redeem vouchers';
+
+// Privacy.
+$string['privacy:metadata:local_payid_cart'] = 'Stores items currently in a user\'s shopping cart.';
+$string['privacy:metadata:local_payid_orders'] = 'Stores user purchase orders and invoice records.';
+$string['privacy:metadata:local_payid_voucher_uses'] = 'Stores records of vouchers redeemed by users.';
+$string['privacy:metadata:local_payid_enrol_logs'] = 'Stores course enrolment and renewal audit logs.';
+$string['privacy:metadata:userid'] = 'The ID of the user.';
+$string['privacy:metadata:productid'] = 'The ID of the purchased product.';
+$string['privacy:metadata:order_number'] = 'The unique invoice/order number.';
+$string['privacy:metadata:total_amount'] = 'The total paid amount.';
+$string['privacy:metadata:status'] = 'The status of the order.';
+$string['privacy:metadata:voucherid'] = 'The ID of the redeemed voucher.';
+$string['privacy:metadata:courseid'] = 'The ID of the enrolled course.';
+$string['privacy:metadata:action'] = 'The enrolment action (enrol, extend, revoke).';
+$string['privacy:metadata:timecreated'] = 'The timestamp when the record was created.';

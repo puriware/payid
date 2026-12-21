@@ -1,0 +1,248 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+/**
+ * Indonesian language strings for local_payid.
+ *
+ * @package    local_payid
+ * @copyright  2026 PayID Commerce
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+$string['pluginname'] = 'PayID Commerce';
+$string['generalsettings'] = 'Pengaturan Umum';
+$string['invoiceprefix'] = 'Prefiks nomor invoice';
+$string['invoiceprefix_desc'] = 'Prefiks untuk penomoran invoice otomatis (mis. INV -> INV-202612-00001).';
+$string['orderexpiryhours'] = 'Batas waktu pembayaran order (jam)';
+$string['orderexpiryhours_desc'] = 'Jumlah jam sebelum pesanan belum dibayar otomatis kedaluwarsa.';
+$string['reminderdays'] = 'Hari pengingat kedaluwarsa';
+$string['reminderdays_desc'] = 'Daftar hari sebelum masa aktif berakhir (pisahkan koma, mis. 7,3,1).';
+$string['companyname'] = 'Nama Institusi / Perusahaan';
+$string['companyname_desc'] = 'Ditampilkan pada header invoice. Default menggunakan nama situs Moodle.';
+$string['companyaddress'] = 'Alamat Institusi / Perusahaan';
+$string['companyaddress_desc'] = 'Ditampilkan pada invoice.';
+
+$string['catalog'] = 'Katalog Kursus';
+$string['cart'] = 'Keranjang Belanja';
+$string['checkout'] = 'Pembayaran';
+$string['myorders'] = 'Pesanan Saya';
+$string['invoice'] = 'Invoice';
+$string['redeemvoucher'] = 'Tukar Voucher';
+$string['dashboard'] = 'Dashboard Commerce';
+$string['admindashboard'] = 'Dashboard Admin';
+$string['manageproducts'] = 'Kelola Kursus & Paket';
+$string['managecoupons'] = 'Kelola Kupon Diskon';
+$string['managevouchers'] = 'Kelola Voucher Enrolment';
+$string['manageorders'] = 'Kelola Pesanan & Laporan';
+
+$string['product'] = 'Produk';
+$string['productcode'] = 'Kode produk';
+$string['productname'] = 'Nama Kursus / Paket';
+$string['productcodeexists'] = 'Kode produk ini sudah digunakan.';
+$string['addproduct'] = 'Tambah Kursus / Paket';
+$string['editproduct'] = 'Ubah Kursus / Paket';
+$string['productsaved'] = 'Produk berhasil disimpan.';
+$string['productdeleted'] = 'Produk dihapus atau diarsipkan.';
+$string['noproducts'] = 'Belum ada kursus atau paket yang tersedia.';
+$string['productnotavailable'] = 'Produk ini tidak lagi tersedia.';
+$string['productsoldout'] = 'Kuota pembelian produk ini telah habis.';
+$string['soldout'] = 'Habis Terjual';
+$string['type'] = 'Tipe';
+$string['type_single'] = 'Kursus Satuan';
+$string['type_bundle'] = 'Paket Kursus';
+$string['filter_all'] = 'Semua';
+$string['searchplaceholder'] = 'Cari kursus atau paket...';
+$string['includedcourses'] = 'Kursus yang Termasuk';
+$string['selectcourses'] = 'Pilih satu atau beberapa kursus';
+$string['morecourses'] = 'kursus lainnya';
+$string['price'] = 'Harga';
+$string['priceidr'] = 'Harga (IDR)';
+$string['comparepriceidr'] = 'Harga Coret / Normal (IDR, opsional)';
+$string['invalidprice'] = 'Harga tidak boleh negatif.';
+$string['accessduration'] = 'Durasi akses';
+$string['assignrole'] = 'Role yang diberikan';
+$string['maxsales'] = 'Kuota maksimal penjualan (0 = tak terbatas)';
+$string['salestart'] = 'Tanggal mulai penjualan';
+$string['saleend'] = 'Tanggal akhir penjualan';
+$string['sortorder'] = 'Urutan tampil';
+$string['prodstatus_active'] = 'Aktif';
+$string['prodstatus_draft'] = 'Draf';
+$string['prodstatus_archived'] = 'Diarsipkan';
+$string['duration_lifetime'] = 'Akses selamanya';
+$string['duration_day'] = '{$a} hari';
+$string['duration_week'] = '{$a} minggu';
+$string['duration_month'] = '{$a} bulan';
+$string['duration_year'] = '{$a} tahun';
+$string['unit_lifetime'] = 'Selamanya (Tanpa Batas)';
+$string['unit_day'] = 'Hari';
+$string['unit_week'] = 'Minggu';
+$string['unit_month'] = 'Bulan';
+$string['unit_year'] = 'Tahun';
+$string['unit_followproduct'] = 'Ikuti durasi produk';
+$string['viewdetails'] = 'Detail';
+$string['browsecatalog'] = 'Lihat Katalog';
+$string['logintobuy'] = 'Masuk untuk Membeli';
+
+$string['addtocart'] = 'Tambah ke Keranjang';
+$string['addedtocart'] = 'Produk ditambahkan ke keranjang belanja.';
+$string['removedfromcart'] = 'Produk dihapus dari keranjang.';
+$string['cartcleared'] = 'Keranjang belanja dikosongkan.';
+$string['clearcart'] = 'Kosongkan Keranjang';
+$string['cartempty'] = 'Keranjang belanja Anda masih kosong.';
+$string['continueshopping'] = 'Lanjut Belanja';
+$string['ordersummary'] = 'Ringkasan Pesanan';
+$string['subtotal'] = 'Subtotal';
+$string['discount'] = 'Diskon';
+$string['total'] = 'Total';
+$string['proceedtocheckout'] = 'Lanjut ke Pembayaran';
+$string['paynow'] = 'Bayar Sekarang';
+$string['paymentdescription'] = 'Pesanan PayID {$a}';
+$string['noaccountconfigured'] = 'Belum ada akun pembayaran aktif yang dikonfigurasi untuk produk ini.';
+$string['mixedpaymentaccounts'] = 'Item di keranjang menggunakan akun pembayaran berbeda. Silakan checkout secara terpisah.';
+$string['nogatewaysavailable'] = 'Belum ada payment gateway Indonesia (IDR) yang aktif pada akun pembayaran ini. Hubungi administrator.';
+$string['orderfreecompleted'] = 'Pesanan Anda mendapatkan diskon 100% dan akses kursus telah langsung diaktifkan!';
+$string['ordercannotbepaid'] = 'Pesanan ini sudah tidak dapat dibayar.';
+$string['enrolpluginmissing'] = 'Plugin enrol_payid belum terinstal atau aktif.';
+
+$string['couponcode'] = 'Kode kupon';
+$string['couponplaceholder'] = 'Masukkan kode kupon';
+$string['applycoupon'] = 'Terapkan';
+$string['couponapplied'] = 'Kupon {$a} berhasil diterapkan!';
+$string['addcoupon'] = 'Tambah Kupon Diskon';
+$string['editcoupon'] = 'Ubah Kupon Diskon';
+$string['couponsaved'] = 'Kupon berhasil disimpan.';
+$string['coupondeleted'] = 'Kupon dihapus.';
+$string['nocoupons'] = 'Belum ada kupon diskon.';
+$string['discounttype'] = 'Tipe diskon';
+$string['discount_percent'] = 'Persentase (%)';
+$string['discount_fixed'] = 'Nominal Tetap (IDR)';
+$string['discountvalue'] = 'Nilai diskon';
+$string['minpurchase'] = 'Minimal belanja (IDR)';
+$string['maxdiscount'] = 'Maksimal potongan (IDR, 0 = tanpa batas)';
+$string['maxuses'] = 'Maksimal total penggunaan (0 = tak terbatas)';
+$string['maxusesperuser'] = 'Maksimal penggunaan per user';
+$string['restrictproduct'] = 'Khusus produk tertentu';
+$string['allproducts'] = 'Semua produk';
+$string['validfrom'] = 'Berlaku mulai';
+$string['validuntil'] = 'Berlaku sampai';
+$string['enabled'] = 'Aktif';
+$string['usage'] = 'Terpakai';
+$string['invalidcoupon'] = 'Kupon tidak valid: {$a}';
+$string['coupon_invalid'] = 'Kode kupon tidak valid atau nonaktif.';
+$string['coupon_notstarted'] = 'Kupon ini belum mulai berlaku.';
+$string['coupon_expired'] = 'Kupon ini sudah kedaluwarsa.';
+$string['coupon_exhausted'] = 'Kuota kupon ini telah habis.';
+$string['coupon_userlimit'] = 'Anda sudah mencapai batas pemakaian kupon ini.';
+$string['coupon_productmismatch'] = 'Kupon tidak berlaku untuk produk di keranjang Anda.';
+$string['coupon_minpurchase'] = 'Minimal pembelian {$a} untuk menggunakan kupon ini.';
+
+$string['vouchercode'] = 'Kode voucher';
+$string['havevoucherbtn'] = 'Punya Voucher? Tukar di Sini';
+$string['entervouchercode'] = 'Masukkan Kode Voucher Enrolment Anda';
+$string['redeemvoucher_help'] = 'Masukkan kode voucher dari admin untuk langsung terdaftar ke kursus atau paket kursus.';
+$string['generatevouchers'] = 'Generate Voucher';
+$string['voucher_prefix'] = 'Prefiks kode';
+$string['voucher_count'] = 'Jumlah voucher (1-1000)';
+$string['voucher_targetproduct'] = 'Target Produk / Paket';
+$string['voucher_targetcourse'] = 'ATAU Target Kursus Langsung';
+$string['voucher_maxuses'] = 'Maksimal pemakaian per kode';
+$string['notes'] = 'Catatan / Label Batch';
+$string['batch'] = 'Batch';
+$string['allbatches'] = 'Semua batch';
+$string['target'] = 'Target';
+$string['novouchers'] = 'Belum ada voucher yang dibuat.';
+$string['voucherdeleted'] = 'Voucher dihapus.';
+$string['vouchersgenerated'] = 'Berhasil membuat {$a->count} voucher pada batch {$a->batch}.';
+$string['voucher_targetrequired'] = 'Pilih minimal salah satu: Target Produk/Paket atau Target Kursus.';
+$string['voucher_countrange'] = 'Jumlah voucher harus antara 1 hingga 1000.';
+$string['voucher_generatefailed'] = 'Gagal membuat kode voucher unik. Silakan coba lagi.';
+$string['voucher_invalid'] = 'Kode voucher tidak valid atau nonaktif.';
+$string['voucher_busy'] = 'Penukaran voucher sedang sibuk, silakan coba sesaat lagi.';
+$string['voucher_notstarted'] = 'Voucher ini belum mulai berlaku.';
+$string['voucher_expired'] = 'Voucher ini sudah kedaluwarsa.';
+$string['voucher_exhausted'] = 'Voucher ini sudah habis dipakai.';
+$string['voucher_alreadyused'] = 'Anda sudah pernah menukarkan voucher ini.';
+$string['voucher_nocourses'] = 'Tidak ada kursus yang terhubung ke voucher ini.';
+$string['voucher_wrongcourse'] = 'Voucher ini tidak berlaku untuk kursus tersebut.';
+$string['voucher_redeemed_title'] = 'Voucher Berhasil Ditukarkan!';
+$string['voucher_redeemed_desc'] = 'Voucher {$a} berhasil digunakan. Anda telah terdaftar pada kursus berikut:';
+$string['gotomycourses'] = 'Buka Kursus Saya';
+
+$string['ordernumber'] = 'No. Pesanan';
+$string['orderstatus'] = 'Status';
+$string['gateway'] = 'Gateway';
+$string['ordernotfound'] = 'Pesanan tidak ditemukan.';
+$string['noorders'] = 'Belum ada pesanan.';
+$string['viewinvoice'] = 'Invoice';
+$string['printinvoice'] = 'Cetak Invoice';
+$string['billedto'] = 'Ditagihkan Kepada';
+$string['paidat'] = 'Dibayar Pada';
+$string['activatedcourses'] = 'Akses Kursus yang Diaktifkan';
+$string['paymentcompletednotice'] = 'Pembayaran terkonfirmasi! Akses kursus Anda kini aktif.';
+$string['markpaid'] = 'Tandai Lunas & Enrol';
+$string['revokeaccess'] = 'Refund / Tangguhkan';
+$string['ordermarkedpaid'] = 'Pesanan ditandai lunas dan pengguna berhasil di-enrol.';
+$string['orderrevoked'] = 'Pesanan di-refund dan akses kursus ditangguhkan (suspended).';
+$string['exportcsv'] = 'Ekspor CSV';
+$string['totalrevenue'] = 'Total Pendapatan';
+$string['paidorders'] = 'Pesanan Lunas';
+$string['pendingorders'] = 'Menunggu Bayar';
+$string['activeproducts'] = 'Produk Aktif';
+$string['vouchersredeemed'] = 'Voucher Ditukar';
+$string['recentorders'] = 'Pesanan Terbaru';
+$string['status_pending'] = 'Menunggu';
+$string['status_waiting_payment'] = 'Menunggu Pembayaran';
+$string['status_paid'] = 'Lunas';
+$string['status_expired'] = 'Kedaluwarsa';
+$string['status_failed'] = 'Gagal';
+$string['status_cancelled'] = 'Dibatalkan';
+$string['status_refunded'] = 'Di-refund';
+
+$string['task_expire_orders'] = 'Kedaluwarsakan pesanan PayID yang belum dibayar';
+$string['task_expiry_reminders'] = 'Kirim pengingat masa aktif kursus akan habis';
+$string['messageprovider:order_created'] = 'Konfirmasi pesanan dibuat';
+$string['messageprovider:payment_success'] = 'Pembayaran lunas dan akses kursus aktif';
+$string['messageprovider:voucher_redeemed'] = 'Konfirmasi penukaran voucher';
+$string['messageprovider:enrolment_expiring'] = 'Pengingat masa aktif kursus akan berakhir';
+$string['msg_order_created_subject'] = 'Pesanan {$a->ordernumber} dibuat ({$a->amount})';
+$string['msg_order_created_body'] = "Pesanan {\$a->ordernumber} sebesar {\$a->amount} telah dibuat.\n\nSelesaikan pembayaran di: {\$a->url}";
+$string['msg_payment_success_subject'] = 'Pembayaran lunas untuk pesanan {$a->ordernumber}';
+$string['msg_payment_success_body'] = "Terima kasih! Pembayaran sebesar {\$a->amount} untuk pesanan {\$a->ordernumber} telah dikonfirmasi.\n\nKursus aktif: {\$a->courses}\nInvoice: {\$a->url}";
+$string['msg_voucher_redeemed_subject'] = 'Voucher {$a->code} berhasil ditukarkan';
+$string['msg_voucher_redeemed_body'] = "Voucher {\$a->code} berhasil digunakan.\n\nKursus terdaftar: {\$a->courses}\nMulai belajar: {\$a->url}";
+$string['msg_expiry_reminder_subject'] = 'Akses kursus berakhir dalam {$a->days} hari: {$a->coursename}';
+$string['msg_expiry_reminder_body'] = "Akses Anda ke {\$a->coursename} akan berakhir pada {\$a->expirydate}.\n\nPerpanjang kapan saja agar durasi otomatis bertambah: {\$a->url}";
+
+$string['payid:manageproducts'] = 'Kelola kursus dan paket PayID';
+$string['payid:managecoupons'] = 'Kelola kupon diskon PayID';
+$string['payid:managevouchers'] = 'Generate dan kelola voucher enrolment PayID';
+$string['payid:viewreports'] = 'Lihat dashboard penjualan dan laporan PayID';
+$string['payid:manageorders'] = 'Kelola status pesanan dan refund PayID';
+$string['payid:purchase'] = 'Membeli kursus dan menukar voucher';
+
+$string['privacy:metadata:local_payid_cart'] = 'Menyimpan item di keranjang belanja pengguna.';
+$string['privacy:metadata:local_payid_orders'] = 'Menyimpan riwayat pesanan dan invoice pengguna.';
+$string['privacy:metadata:local_payid_voucher_uses'] = 'Menyimpan catatan penukaran voucher oleh pengguna.';
+$string['privacy:metadata:local_payid_enrol_logs'] = 'Menyimpan log aktivasi dan perpanjangan enrolment kursus.';
+$string['privacy:metadata:userid'] = 'ID pengguna.';
+$string['privacy:metadata:productid'] = 'ID produk yang dibeli.';
+$string['privacy:metadata:order_number'] = 'Nomor pesanan/invoice unik.';
+$string['privacy:metadata:total_amount'] = 'Total nominal pembayaran.';
+$string['privacy:metadata:status'] = 'Status pesanan.';
+$string['privacy:metadata:voucherid'] = 'ID voucher yang ditukarkan.';
+$string['privacy:metadata:courseid'] = 'ID kursus yang diikuti.';
+$string['privacy:metadata:action'] = 'Aksi enrolment (enrol, extend, revoke).';
+$string['privacy:metadata:timecreated'] = 'Waktu pencatatan.';

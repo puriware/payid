@@ -1,0 +1,41 @@
+# Ignore all Moodle core files, local configs, credentials, and build artifacts
+/*
+
+# Track repository config and documentation
+!.gitignore
+!README.md
+!CHANGELOG.md
+
+# Traverse public/ while ignoring Moodle core directories
+!/public/
+/public/*
+
+# Track enrol_payid plugin
+!/public/enrol/
+/public/enrol/*
+!/public/enrol/payid/
+
+# Track local_payid plugin
+!/public/local/
+/public/local/*
+!/public/local/payid/
+
+# Track 5 Indonesian Payment Gateway plugins (paygw_*)
+!/public/payment/
+/public/payment/*
+!/public/payment/gateway/
+/public/payment/gateway/*
+!/public/payment/gateway/midtrans/
+!/public/payment/gateway/xendit/
+!/public/payment/gateway/duitku/
+!/public/payment/gateway/tripay/
+!/public/payment/gateway/doku/
+
+# Ignore OS and editor temporary files anywhere in tracked directories
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.idea/
+.vscode/
