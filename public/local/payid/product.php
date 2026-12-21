@@ -46,6 +46,7 @@ echo $OUTPUT->header();
 $durationlabel = catalog_manager::format_duration((int)$product->duration_value, (string)$product->duration_unit);
 $priceformatted = catalog_manager::format_idr((float)$product->price, $product->currency);
 $soldout = catalog_manager::is_sold_out($product);
+$owned = (isloggedin() && !isguestuser()) && catalog_manager::user_owns_product((int)$USER->id, $product);
 
 echo html_writer::start_div('row g-4');
 
@@ -98,7 +99,14 @@ echo html_writer::tag('hr', '');
 echo html_writer::tag('p', '<strong>' . get_string('accessduration', 'local_payid') . ':</strong> ' . s($durationlabel), ['class' => 'mb-2']);
 echo html_writer::tag('p', '<strong>' . get_string('productcode', 'local_payid') . ':</strong> ' . s($product->code), ['class' => 'mb-3 small text-muted']);
 
-if ($soldout) {
+if ($owned) {
+    echo html_writer::div(get_string('alreadyownednotice', 'local_payid'), 'alert alert-success py-2 px-3 small mb-2');
+    $firstcourse = reset($product->courses);
+    $openurl = (count($product->courses) === 1 && $firstcourse)
+        ? new moodle_url('/course/view.php', ['id' => $firstcourse->id])
+        : new moodle_url('/my/courses.php');
+    echo html_writer::link($openurl, get_string('opencourse', 'local_payid'), ['class' => 'btn btn-success w-100']);
+} else if ($soldout) {
     echo html_writer::tag('button', get_string('soldout', 'local_payid'), ['class' => 'btn btn-secondary w-100', 'disabled' => 'disabled']);
 } else if (isloggedin() && !isguestuser()) {
     $buynowurl = new moodle_url('/local/payid/cart.php', [

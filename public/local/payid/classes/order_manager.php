@@ -77,10 +77,13 @@ class order_manager {
             throw new \moodle_exception('noaccountconfigured', 'local_payid');
         }
 
-        // Verify all paid items share the same payment account.
+        // Verify all paid items share the same payment account and are not already owned.
         foreach ($calc['items'] as $item) {
             if (catalog_manager::is_sold_out($item)) {
                 throw new \moodle_exception('productsoldout', 'local_payid');
+            }
+            if (catalog_manager::user_owns_product($userid, $item)) {
+                throw new \moodle_exception('productalreadyowned', 'local_payid');
             }
             if ($calc['total'] > 0 && !empty($item->accountid) && (int)$item->accountid !== $calc['accountid']) {
                 throw new \moodle_exception('mixedpaymentaccounts', 'local_payid');

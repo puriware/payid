@@ -97,6 +97,7 @@ if (empty($products)) {
     echo html_writer::start_div('row g-4');
     foreach ($products as $product) {
         $soldout = catalog_manager::is_sold_out($product);
+        $owned = (isloggedin() && !isguestuser()) && catalog_manager::user_owns_product((int)$USER->id, $product);
         $durationlabel = catalog_manager::format_duration((int)$product->duration_value, (string)$product->duration_unit);
         $priceformatted = catalog_manager::format_idr((float)$product->price, $product->currency);
         $coursecount = count($product->courses);
@@ -118,7 +119,10 @@ if (empty($products)) {
                 $savingsbadge = ' ' . html_writer::span(get_string('savepercent', 'local_payid', $pct), 'badge bg-danger');
             }
         }
-        echo html_writer::div($typebadge . ' ' . $durationbadge . $savingsbadge, 'mb-2 d-flex gap-1 flex-wrap');
+        $ownedbadge = $owned
+            ? ' ' . html_writer::span(get_string('alreadyowned', 'local_payid'), 'badge bg-success')
+            : '';
+        echo html_writer::div($typebadge . ' ' . $durationbadge . $savingsbadge . $ownedbadge, 'mb-2 d-flex gap-1 flex-wrap');
 
         // Product Title.
         $detailurl = new moodle_url('/local/payid/product.php', ['id' => $product->id]);
@@ -158,7 +162,13 @@ if (empty($products)) {
         echo html_writer::div($pricehtml, 'mb-2');
 
         echo html_writer::start_div('d-flex gap-2 flex-wrap');
-        if ($soldout) {
+        if ($owned) {
+            $firstcourse = reset($product->courses);
+            $openurl = (count($product->courses) === 1 && $firstcourse)
+                ? new moodle_url('/course/view.php', ['id' => $firstcourse->id])
+                : new moodle_url('/my/courses.php');
+            echo html_writer::link($openurl, get_string('opencourse', 'local_payid'), ['class' => 'btn btn-success btn-sm flex-grow-1']);
+        } else if ($soldout) {
             echo html_writer::tag('button', get_string('soldout', 'local_payid'), ['class' => 'btn btn-secondary btn-sm flex-grow-1', 'disabled' => 'disabled']);
         } else if (isloggedin() && !isguestuser()) {
             $buynowurl = new moodle_url('/local/payid/cart.php', [

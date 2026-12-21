@@ -48,6 +48,9 @@ class cart_manager {
         if (catalog_manager::is_sold_out($product)) {
             throw new \moodle_exception('productsoldout', 'local_payid');
         }
+        if (catalog_manager::user_owns_product($userid, $product)) {
+            throw new \moodle_exception('productalreadyowned', 'local_payid');
+        }
 
         $now = time();
         $existing = $DB->get_record('local_payid_cart', ['userid' => $userid, 'productid' => $productid]);

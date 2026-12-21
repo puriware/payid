@@ -286,6 +286,61 @@ class catalog_manager {
     }
 
     /**
+     * Check whether a user currently has active (non-expired, non-suspended) enrolment in a course.
+     *
+     * @param int $userid
+     * @param int $courseid
+     * @return bool
+     */
+    public static function user_has_active_course_access(int $userid, int $courseid): bool {
+        global $DB;
+        if ($userid <= 0 || $courseid <= SITEID) {
+            return false;
+        }
+        $now = time();
+        $sql = "SELECT 1
+                  FROM {user_enrolments} ue
+                  JOIN {enrol} e ON e.id = ue.enrolid
+                 WHERE ue.userid = :userid
+                   AND e.courseid = :courseid
+                   AND ue.status = :active
+                   AND e.status = :enabled
+                   AND (ue.timestart = 0 OR ue.timestart <= :now1)
+                   AND (ue.timeend = 0 OR ue.timeend > :now2)";
+        return $DB->record_exists_sql($sql, [
+            'userid' => $userid,
+            'courseid' => $courseid,
+            'active' => ENROL_USER_ACTIVE,
+            'enabled' => ENROL_INSTANCE_ENABLED,
+            'now1' => $now,
+            'now2' => $now,
+        ]);
+    }
+
+    /**
+     * Check whether a user already owns (has active access to all courses in) a product or package.
+     *
+     * @param int $userid
+     * @param \stdClass $product
+     * @return bool
+     */
+    public static function user_owns_product(int $userid, \stdClass $product): bool {
+        if ($userid <= 0) {
+            return false;
+        }
+        $courses = $product->courses ?? self::get_product_courses((int)$product->id);
+        if (empty($courses)) {
+            return false;
+        }
+        foreach ($courses as $course) {
+            if (!self::user_has_active_course_access($userid, (int)$course->id)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
      * Sanitize a CSV cell value to prevent spreadsheet formula injection (Excel/Calc DDE).
      *
      * @param mixed $value
