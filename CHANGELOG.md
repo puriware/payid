@@ -4,6 +4,16 @@ Semua perubahan penting pada **PayID Commerce Suite for Moodle 5.3+** didokument
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan menggunakan [Semantic Versioning](https://semver.org/).
 
+## [1.0.2] - 2026-12-21
+
+### Improved
+- **Konfigurasi 5 Payment Gateway Indonesia (`paygw_*`)**:
+  - `paygw_midtrans`: Menambahkan input `signaturekey` (Webhook Signature Key opsional / override dari Server Key), pilihan `snap_mode` (`popup` vs `redirect`), filter `enabled_payments`, validasi `merchantid` wajib, serta tombol bantuan (*help button*) EN/ID pada semua field kredensial.
+  - `paygw_xendit`: Menambahkan pemilih `environment` (`sandbox` / `production`), input `publickey` (opsional), filter `payment_methods`, serta help button EN/ID.
+  - `paygw_duitku`: Menambahkan input `paymentmethod` (opsional kode channel Duitku) dan help button EN/ID pada kredensial & signature.
+  - `paygw_tripay`: Memperluas daftar pilihan `channel` (QRIS2, CIMB/OCBC/Danamon VA, OVO, DANA, ShopeePay, Alfamidi) dan menambahkan help button EN/ID pada Merchant Code, API Key, dan Private Key (Signature Key).
+  - `paygw_doku`: Menambahkan filter `payment_method_types` (opsional) dan help button EN/ID pada Client ID dan Secret Key (Shared Key / Signature Key).
+
 ## [1.0.1] - 2026-12-21
 
 ### Security

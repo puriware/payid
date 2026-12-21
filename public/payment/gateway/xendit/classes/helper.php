@@ -48,6 +48,13 @@ class helper {
             ],
         ];
 
+        if (!empty($config['payment_methods'])) {
+            $methods = array_values(array_filter(array_map('trim', explode(',', strtoupper((string)$config['payment_methods'])))));
+            if (!empty($methods)) {
+                $payload['payment_methods'] = $methods;
+            }
+        }
+
         $client = new http_client();
         $response = $client->post(self::API_URL, [
             'headers' => [

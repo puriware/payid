@@ -92,6 +92,7 @@ class create_transaction extends external_api {
             'redirecturl' => new external_value(PARAM_URL, 'Midtrans Snap redirect URL'),
             'snapjsurl' => new external_value(PARAM_URL, 'Midtrans Snap JS URL'),
             'clientkey' => new external_value(PARAM_TEXT, 'Midtrans Client Key'),
+            'snapmode' => new external_value(PARAM_ALPHA, 'Snap checkout mode (popup or redirect)'),
             'orderid' => new external_value(PARAM_TEXT, 'Midtrans Order ID'),
         ]);
     }

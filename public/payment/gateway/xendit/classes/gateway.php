@@ -13,11 +13,27 @@ class gateway extends \core_payment\gateway {
     public static function add_configuration_to_gateway_form(\core_payment\form\account_gateway $form): void {
         $mform = $form->get_mform();
 
+        $mform->addElement('select', 'environment', get_string('environment', 'paygw_xendit'), [
+            'sandbox' => get_string('sandbox', 'paygw_xendit'),
+            'production' => get_string('production', 'paygw_xendit'),
+        ]);
+        $mform->setDefault('environment', 'sandbox');
+
         $mform->addElement('passwordunmask', 'secretkey', get_string('secretkey', 'paygw_xendit'));
         $mform->setType('secretkey', PARAM_RAW_TRIMMED);
+        $mform->addHelpButton('secretkey', 'secretkey', 'paygw_xendit');
+
+        $mform->addElement('text', 'publickey', get_string('publickey', 'paygw_xendit'));
+        $mform->setType('publickey', PARAM_RAW_TRIMMED);
+        $mform->addHelpButton('publickey', 'publickey', 'paygw_xendit');
 
         $mform->addElement('passwordunmask', 'callbacktoken', get_string('callbacktoken', 'paygw_xendit'));
         $mform->setType('callbacktoken', PARAM_RAW_TRIMMED);
+        $mform->addHelpButton('callbacktoken', 'callbacktoken', 'paygw_xendit');
+
+        $mform->addElement('text', 'payment_methods', get_string('payment_methods', 'paygw_xendit'), ['size' => 50]);
+        $mform->setType('payment_methods', PARAM_TEXT);
+        $mform->addHelpButton('payment_methods', 'payment_methods', 'paygw_xendit');
 
         $mform->addElement('text', 'invoice_duration', get_string('invoice_duration', 'paygw_xendit'));
         $mform->setType('invoice_duration', PARAM_INT);

@@ -2,12 +2,15 @@
 defined('MOODLE_INTERNAL') || die();
 
 $string['pluginname'] = 'Tripay (QRIS, VA, Alfamart, Indomaret)';
-$string['pluginname_desc'] = 'Terima pembayaran Rupiah (IDR) melalui Tripay (QRIS, Virtual Account, Alfamart, Indomaret).';
+$string['pluginname_desc'] = 'Terima pembayaran Rupiah (IDR) melalui Tripay (QRIS, Virtual Account, E-Wallet, Alfamart, Indomaret).';
 $string['gatewayname'] = 'Tripay';
-$string['gatewaydescription'] = 'Bayar via QRIS, Virtual Account (BCA, BRI, BNI, Mandiri, BSI, Permata), Alfamart, atau Indomaret melalui Tripay.';
+$string['gatewaydescription'] = 'Bayar via QRIS, Virtual Account (BCA, BRI, BNI, Mandiri, BSI, Permata), OVO, DANA, Alfamart, atau Indomaret melalui Tripay.';
 $string['merchantcode'] = 'Kode Merchant';
+$string['merchantcode_help'] = 'Kode Merchant Anda di Tripay Dashboard → Merchant.';
 $string['apikey'] = 'API Key';
-$string['privatekey'] = 'Private Key';
+$string['apikey_help'] = 'API Key Tripay yang digunakan sebagai Bearer Token untuk permintaan API.';
+$string['privatekey'] = 'Private Key (Signature Key)';
+$string['privatekey_help'] = 'Private Key Tripay untuk membuat signature HMAC-SHA256 transaksi dan memverifikasi header X-Callback-Signature pada webhook.';
 $string['channel'] = 'Channel Pembayaran';
 $string['environment'] = 'Lingkungan';
 $string['sandbox'] = 'Sandbox (Uji Coba)';

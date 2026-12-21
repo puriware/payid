@@ -48,18 +48,35 @@ class gateway extends \core_payment\gateway {
 
         $mform->addElement('text', 'merchantid', get_string('merchantid', 'paygw_midtrans'));
         $mform->setType('merchantid', PARAM_TEXT);
+        $mform->addHelpButton('merchantid', 'merchantid', 'paygw_midtrans');
 
         $mform->addElement('text', 'clientkey', get_string('clientkey', 'paygw_midtrans'));
         $mform->setType('clientkey', PARAM_TEXT);
+        $mform->addHelpButton('clientkey', 'clientkey', 'paygw_midtrans');
 
         $mform->addElement('passwordunmask', 'serverkey', get_string('serverkey', 'paygw_midtrans'));
         $mform->setType('serverkey', PARAM_RAW_TRIMMED);
+        $mform->addHelpButton('serverkey', 'serverkey', 'paygw_midtrans');
+
+        $mform->addElement('passwordunmask', 'signaturekey', get_string('signaturekey', 'paygw_midtrans'));
+        $mform->setType('signaturekey', PARAM_RAW_TRIMMED);
+        $mform->addHelpButton('signaturekey', 'signaturekey', 'paygw_midtrans');
 
         $mform->addElement('select', 'environment', get_string('environment', 'paygw_midtrans'), [
             'sandbox' => get_string('sandbox', 'paygw_midtrans'),
             'production' => get_string('production', 'paygw_midtrans'),
         ]);
         $mform->setDefault('environment', 'sandbox');
+
+        $mform->addElement('select', 'snap_mode', get_string('snap_mode', 'paygw_midtrans'), [
+            'popup' => get_string('snap_mode_popup', 'paygw_midtrans'),
+            'redirect' => get_string('snap_mode_redirect', 'paygw_midtrans'),
+        ]);
+        $mform->setDefault('snap_mode', 'popup');
+
+        $mform->addElement('text', 'enabled_payments', get_string('enabled_payments', 'paygw_midtrans'), ['size' => 50]);
+        $mform->setType('enabled_payments', PARAM_TEXT);
+        $mform->addHelpButton('enabled_payments', 'enabled_payments', 'paygw_midtrans');
 
         $mform->addElement('text', 'expiry_minutes', get_string('expiry_minutes', 'paygw_midtrans'));
         $mform->setType('expiry_minutes', PARAM_INT);
@@ -83,7 +100,7 @@ class gateway extends \core_payment\gateway {
         array $files,
         array &$errors
     ): void {
-        if ($data->enabled && (empty($data->clientkey) || empty($data->serverkey))) {
+        if ($data->enabled && (empty($data->merchantid) || empty($data->clientkey) || empty($data->serverkey))) {
             $errors['enabled'] = get_string('gatewaycannotbeenabled', 'payment');
         }
     }

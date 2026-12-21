@@ -15,15 +15,21 @@ class gateway extends \core_payment\gateway {
 
         $mform->addElement('text', 'merchantcode', get_string('merchantcode', 'paygw_duitku'));
         $mform->setType('merchantcode', PARAM_TEXT);
+        $mform->addHelpButton('merchantcode', 'merchantcode', 'paygw_duitku');
 
         $mform->addElement('passwordunmask', 'apikey', get_string('apikey', 'paygw_duitku'));
         $mform->setType('apikey', PARAM_RAW_TRIMMED);
+        $mform->addHelpButton('apikey', 'apikey', 'paygw_duitku');
 
         $mform->addElement('select', 'environment', get_string('environment', 'paygw_duitku'), [
             'sandbox' => get_string('sandbox', 'paygw_duitku'),
             'production' => get_string('production', 'paygw_duitku'),
         ]);
         $mform->setDefault('environment', 'sandbox');
+
+        $mform->addElement('text', 'paymentmethod', get_string('paymentmethod', 'paygw_duitku'), ['size' => 16]);
+        $mform->setType('paymentmethod', PARAM_ALPHANUM);
+        $mform->addHelpButton('paymentmethod', 'paymentmethod', 'paygw_duitku');
 
         $mform->addElement('text', 'expiry_minutes', get_string('expiry_minutes', 'paygw_duitku'));
         $mform->setType('expiry_minutes', PARAM_INT);

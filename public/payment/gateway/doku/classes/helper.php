@@ -92,6 +92,13 @@ class helper {
             ],
         ];
 
+        if (!empty($config['payment_method_types'])) {
+            $types = array_values(array_filter(array_map('trim', explode(',', strtoupper((string)$config['payment_method_types'])))));
+            if (!empty($types)) {
+                $payload['payment']['payment_method_types'] = $types;
+            }
+        }
+
         $rawbody = json_encode($payload);
         $signature = self::build_signature($clientid, $requestid, $timestamp, self::TARGET_PATH, $rawbody, $secretkey);
 

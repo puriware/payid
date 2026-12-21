@@ -52,6 +52,10 @@ class helper {
             'expiryPeriod' => $expirymins,
         ];
 
+        if (!empty($config['paymentmethod'])) {
+            $payload['paymentMethod'] = strtoupper(trim((string)$config['paymentmethod']));
+        }
+
         $client = new http_client();
         $response = $client->post(self::get_api_url($config['environment'] ?? 'sandbox'), [
             'headers' => [

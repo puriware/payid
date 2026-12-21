@@ -35,6 +35,11 @@ export const process = async(component, paymentArea, itemId, description) => {
         args: {component, paymentarea: paymentArea, itemid: parseInt(itemId, 10), description},
     }]);
 
+    if (res.snapmode === 'redirect' && res.redirecturl) {
+        window.location.href = res.redirecturl;
+        return new Promise(() => {});
+    }
+
     try {
         await loadSnapJs(res.snapjsurl, res.clientkey);
         return await new Promise((resolve, reject) => {

@@ -110,6 +110,13 @@ class helper {
             ],
         ];
 
+        if (!empty($config['enabled_payments'])) {
+            $channels = array_values(array_filter(array_map('trim', explode(',', (string)$config['enabled_payments']))));
+            if (!empty($channels)) {
+                $payload['enabled_payments'] = $channels;
+            }
+        }
+
         $client = new http_client();
         $url = self::get_snap_base_url($config['environment'] ?? 'sandbox') . '/snap/v1/transactions';
         $response = $client->post($url, [
@@ -156,6 +163,7 @@ class helper {
             'redirecturl' => $body['redirect_url'] ?? '',
             'snapjsurl' => self::get_snap_js_url($config['environment'] ?? 'sandbox'),
             'clientkey' => $config['clientkey'] ?? '',
+            'snapmode' => $config['snap_mode'] ?? 'popup',
             'orderid' => $midtransorderid,
         ];
     }
@@ -207,7 +215,8 @@ class helper {
             }
 
             $config = payment_helper::get_gateway_configuration($tx->component, $tx->paymentarea, (int)$tx->itemid, 'midtrans');
-            if (!self::verify_signature($data, (string)($config['serverkey'] ?? ''))) {
+            $sigkey = !empty($config['signaturekey']) ? (string)$config['signaturekey'] : (string)($config['serverkey'] ?? '');
+            if (!self::verify_signature($data, $sigkey)) {
                 return ['httpcode' => 403, 'message' => 'Invalid signature'];
             }
             if ((int)round((float)($data['gross_amount'] ?? 0)) < (int)round((float)$tx->amount)) {

@@ -15,15 +15,19 @@ class gateway extends \core_payment\gateway {
 
         $mform->addElement('text', 'merchantcode', get_string('merchantcode', 'paygw_tripay'));
         $mform->setType('merchantcode', PARAM_TEXT);
+        $mform->addHelpButton('merchantcode', 'merchantcode', 'paygw_tripay');
 
         $mform->addElement('passwordunmask', 'apikey', get_string('apikey', 'paygw_tripay'));
         $mform->setType('apikey', PARAM_RAW_TRIMMED);
+        $mform->addHelpButton('apikey', 'apikey', 'paygw_tripay');
 
         $mform->addElement('passwordunmask', 'privatekey', get_string('privatekey', 'paygw_tripay'));
         $mform->setType('privatekey', PARAM_RAW_TRIMMED);
+        $mform->addHelpButton('privatekey', 'privatekey', 'paygw_tripay');
 
         $mform->addElement('select', 'channel', get_string('channel', 'paygw_tripay'), [
             'QRIS' => 'QRIS (All E-Wallet & Mobile Banking)',
+            'QRIS2' => 'QRIS 2 (All E-Wallet & Mobile Banking)',
             'QRISC' => 'QRIS (Customizable)',
             'BCAVA' => 'BCA Virtual Account',
             'BRIVA' => 'BRI Virtual Account',
@@ -31,8 +35,15 @@ class gateway extends \core_payment\gateway {
             'MANDIRIVA' => 'Mandiri Virtual Account',
             'BSIVA' => 'BSI Virtual Account',
             'PERMATAVA' => 'Permata Virtual Account',
+            'CIMBVA' => 'CIMB Niaga Virtual Account',
+            'OCBCVA' => 'OCBC NISP Virtual Account',
+            'DANAMONVA' => 'Danamon Virtual Account',
+            'OVO' => 'OVO',
+            'DANA' => 'DANA',
+            'SHOPEEPAY' => 'ShopeePay',
             'ALFAMART' => 'Alfamart',
             'INDOMARET' => 'Indomaret',
+            'ALFAMIDI' => 'Alfamidi',
         ]);
         $mform->setDefault('channel', 'QRIS');
 
