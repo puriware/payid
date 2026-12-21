@@ -115,17 +115,79 @@ Unduh file `.zip` dari halaman **GitHub Releases** repositori ini, lalu unggah m
 
 ## Konfigurasi 5 Payment Gateway Indonesia
 
-Daftarkan URL Webhook berikut pada dashboard masing-masing payment gateway (ganti `<domain>` dengan domain HTTPS Moodle Anda):
+### Langkah Awal di Moodle
+1. Pastikan gateway yang ingin digunakan sudah aktif di **Site administration → Plugins → Payment gateways → Manage payment gateways**.
+2. Buka **Site administration → Payments → Payment accounts** → klik **Create payment account** (mis. beri nama `PayID Indonesia`).
+3. Pada akun pembayaran tersebut, klik nama masing-masing gateway untuk mengisi kredensial di bawah ini, centang **Enable**, lalu klik **Save changes**.
 
-| Gateway | Kredensial yang Dibutuhkan | URL Webhook / Callback | Verifikasi Keamanan |
-| :--- | :--- | :--- | :--- |
-| **Midtrans** | Merchant ID, Client Key, Server Key | `https://<domain>/payment/gateway/midtrans/webhook.php` | SHA-512 `signature_key` + validasi `gross_amount` |
-| **Xendit** | Secret API Key, Webhook Verification Token | `https://<domain>/payment/gateway/xendit/webhook.php` | `x-callback-token` + `xendit_invoice_id` + validasi `amount` |
-| **Duitku** | Merchant Code, API Key | `https://<domain>/payment/gateway/duitku/webhook.php` | MD5 callback signature + validasi `amount` |
-| **Tripay** | Merchant Code, API Key, Private Key, Channel | `https://<domain>/payment/gateway/tripay/webhook.php` | HMAC-SHA256 `X-Callback-Signature` + `X-Callback-Event` + validasi `amount` |
-| **DOKU Jokul** | Client ID, Secret Key | `https://<domain>/payment/gateway/doku/webhook.php` | HMAC-SHA256 Digest & Signature + `Client-Id` + validasi `amount` |
+### Ringkasan Webhook & Verifikasi Keamanan
 
-> **Tips Uji Coba Lokal**: Untuk menguji webhook di server lokal (`http://lms.test`), gunakan tunnel HTTPS sementara seperti **Cloudflare Tunnel** (`cloudflared tunnel --url http://lms.test`) atau **ngrok** lalu tempelkan URL HTTPS tersebut ke pengaturan webhook Sandbox gateway.
+| Gateway | URL Webhook / Callback | Verifikasi Keamanan |
+| :--- | :--- | :--- |
+| **Midtrans** | `https://<domain>/payment/gateway/midtrans/webhook.php` | SHA-512 `signature_key` + validasi `gross_amount` |
+| **Xendit** | `https://<domain>/payment/gateway/xendit/webhook.php` | `x-callback-token` + `xendit_invoice_id` + validasi `amount` |
+| **Duitku** | `https://<domain>/payment/gateway/duitku/webhook.php` | SHA-256 request & MD5 callback `signature` + validasi `amount` |
+| **Tripay** | `https://<domain>/payment/gateway/tripay/webhook.php` | HMAC-SHA256 `X-Callback-Signature` + `X-Callback-Event` + validasi `amount` |
+| **DOKU Jokul** | `https://<domain>/payment/gateway/doku/webhook.php` | HMAC-SHA256 `Digest` & `Signature` + `Client-Id` + validasi `amount` |
+
+---
+
+### 1. Konfigurasi Midtrans (`paygw_midtrans`)
+1. Login ke [Midtrans Dashboard](https://dashboard.midtrans.com/) (pilih mode **Sandbox** atau **Production** di pojok kiri atas).
+2. Buka **Settings → Access Keys**, lalu salin:
+   - **Merchant ID** (`G...`)
+   - **Client Key** (`SB-Mid-client-...` / `Mid-client-...`)
+   - **Server Key** (`SB-Mid-server-...` / `Mid-server-...`)
+3. Buka **Settings → Configuration** → isi **Payment Notification URL** dengan:
+   `https://<domain>/payment/gateway/midtrans/webhook.php`
+4. Di Moodle (**Payment accounts → Midtrans**), isi field berikut:
+   - **Merchant ID**, **Client Key**, **Server Key** *(wajib)*.
+   - **Webhook Signature Key (Opsional / Override)**: Kosongkan untuk otomatis menggunakan **Server Key** (standar Midtrans: `SHA512(order_id + status_code + gross_amount + ServerKey)`), atau isi kunci kustom bila menggunakan proxy webhook.
+   - **Environment**: `Sandbox` atau `Production`.
+   - **Snap Checkout Mode**: `Popup` *(direkomendasikan)* atau `Redirect`.
+   - **Enabled Payment Channels (Opsional)**: Contoh `qris,gopay,shopeepay,bca_va,bni_va,bri_va,echannel,credit_card` (kosongkan untuk semua channel aktif).
+   - **Payment expiry (minutes)**: Default `1440` (24 jam).
+
+### 2. Konfigurasi Xendit (`paygw_xendit`)
+1. Login ke [Xendit Dashboard](https://dashboard.xendit.co/) (pilih **Test Mode** atau **Live Mode**).
+2. Buka **Settings → Developers → API Keys** → buat/salin **Secret API Key** (`xnd_development_...` / `xnd_production_...`) dan opsional **Public API Key**.
+3. Buka **Settings → Developers → Webhooks**:
+   - Salin **Callback Verification Token** (`x-callback-token`).
+   - Pada bagian **Invoices paid**, masukkan URL: `https://<domain>/payment/gateway/xendit/webhook.php`.
+4. Di Moodle (**Payment accounts → Xendit**), isi:
+   - **Environment**: `Test Mode (Sandbox)` atau `Live Mode (Production)`.
+   - **Secret API Key** *(wajib)*, **Public API Key** *(opsional)*, **Webhook Verification Token** *(wajib)*.
+   - **Enabled Payment Methods (Opsional)**: Contoh `QRIS,BCA,BNI,BRI,MANDIRI,BSI,OVO,DANA,SHOPEEPAY,CREDIT_CARD`.
+   - **Invoice expiry duration (seconds)**: Default `86400` (24 jam).
+
+### 3. Konfigurasi Duitku (`paygw_duitku`)
+1. Login ke [Duitku Dashboard](https://passport.duitku.com/) (Sandbox/Production) → buka menu **Proyek**.
+2. Salin **Merchant Code** dan **API Key (Signature Key)**.
+3. Atur **Callback URL** proyek ke: `https://<domain>/payment/gateway/duitku/webhook.php`.
+4. Di Moodle (**Payment accounts → Duitku**), isi:
+   - **Merchant Code** *(wajib)*, **API Key** *(wajib)*, **Environment** (`Sandbox`/`Production`).
+   - **Default Payment Method Code (Opsional)**: Kosongkan agar siswa bebas memilih di halaman Duitku POP, atau isi kode spesifik (mis. `SP` untuk QRIS, `BC` BCA VA, `BR` BRI VA, `M2` Mandiri VA, `OV` OVO, `DA` DANA).
+   - **Payment expiry (minutes)**: Default `1440`.
+
+### 4. Konfigurasi Tripay (`paygw_tripay`)
+1. Login ke [Tripay Dashboard](https://tripay.co.id/) (Sandbox/Production) → buka menu **Merchant**.
+2. Salin **Kode Merchant**, **API Key**, dan **Private Key (Signature Key)**.
+3. Atur **URL Callback** pada pengaturan merchant ke: `https://<domain>/payment/gateway/tripay/webhook.php`.
+4. Di Moodle (**Payment accounts → Tripay**), isi:
+   - **Merchant Code** *(wajib)*, **API Key** *(wajib)*, **Private Key** *(wajib)*.
+   - **Payment Channel**: Pilih channel (mis. `QRIS`, `QRIS2`, `BCAVA`, `BRIVA`, `BNIVA`, `MANDIRIVA`, `BSIVA`, `OVO`, `DANA`, `ALFAMART`, `INDOMARET`).
+   - **Environment** (`Sandbox`/`Production`) dan **Payment expiry (hours)** (default `24`).
+
+### 5. Konfigurasi DOKU Jokul (`paygw_doku`)
+1. Login ke [DOKU Back Office](https://dashboard.doku.com/) (Sandbox/Production) → buka **Integration → API Keys**.
+2. Salin **Client ID** (`BRN-...`) dan **Secret Key (Shared Key / Signature Key)**.
+3. Buka pengaturan **Notification URL / Webhook** → masukkan: `https://<domain>/payment/gateway/doku/webhook.php`.
+4. Di Moodle (**Payment accounts → DOKU Jokul**), isi:
+   - **Client ID** *(wajib)*, **Secret Key** *(wajib)*, **Environment** (`Sandbox`/`Production`).
+   - **Enabled Payment Method Types (Opsional)**: Contoh `VIRTUAL_ACCOUNT_BCA,VIRTUAL_ACCOUNT_BANK_MANDIRI,VIRTUAL_ACCOUNT_BRI,VIRTUAL_ACCOUNT_BNI,QRIS,EMONEY_OVO,CREDIT_CARD` (kosongkan untuk semua channel aktif).
+   - **Payment due date (minutes)**: Default `1440`.
+
+> **Tips Uji Coba Lokal**: Untuk menguji webhook di server lokal (`http://lms.test`), gunakan tunnel HTTPS sementara seperti **Cloudflare Tunnel** (`cloudflared tunnel --url http://lms.test`) atau **ngrok**, lalu tempelkan URL HTTPS tersebut ke pengaturan webhook Sandbox masing-masing gateway.
 
 ---
 
