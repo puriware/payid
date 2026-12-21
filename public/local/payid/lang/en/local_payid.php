@@ -263,6 +263,7 @@ $string['cartshort'] = 'Cart';
 $string['savepercent'] = 'Save {$a}%';
 $string['paybefore'] = 'Complete payment before: {$a}';
 $string['checkpaymentstatus'] = 'Refresh / Check Payment Status';
+$string['autoselectedgateway'] = 'Payment method: <strong>{$a}</strong>';
 $string['copycode'] = 'Copy';
 $string['copied'] = 'Copied!';
 $string['confirmdelete'] = 'Are you sure you want to delete this item?';

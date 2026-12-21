@@ -254,6 +254,7 @@ $string['cartshort'] = 'Keranjang';
 $string['savepercent'] = 'Hemat {$a}%';
 $string['paybefore'] = 'Selesaikan pembayaran sebelum: {$a}';
 $string['checkpaymentstatus'] = 'Segarkan / Cek Status Pembayaran';
+$string['autoselectedgateway'] = 'Metode pembayaran: <strong>{$a}</strong>';
 $string['copycode'] = 'Salin';
 $string['copied'] = 'Tersalin!';
 $string['confirmdelete'] = 'Apakah Anda yakin ingin menghapus item ini?';

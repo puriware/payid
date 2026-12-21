@@ -55,7 +55,16 @@ $PAGE->set_heading(get_string('checkout', 'local_payid'));
 $PAGE->navbar->add(get_string('myorders', 'local_payid'), new moodle_url('/local/payid/orders.php'));
 $PAGE->navbar->add($order->order_number);
 
-$PAGE->requires->js_call_amd('core_payment/gateways_modal', 'init');
+$availablegateways = [];
+if (in_array($order->status, ['pending', 'waiting_payment'], true)) {
+    $availablegateways = \core_payment\helper::get_available_gateways('local_payid', 'order', (int)$order->id);
+}
+
+if (count($availablegateways) === 1) {
+    $PAGE->requires->js_call_amd('local_payid/direct_pay', 'init');
+} else {
+    $PAGE->requires->js_call_amd('core_payment/gateways_modal', 'init');
+}
 
 echo $OUTPUT->header();
 
@@ -95,7 +104,6 @@ echo html_writer::div(get_string('total', 'local_payid') . ': <span class="fs-4 
 echo html_writer::end_div();
 
 if (in_array($order->status, ['pending', 'waiting_payment'], true)) {
-    $availablegateways = \core_payment\helper::get_available_gateways('local_payid', 'order', (int)$order->id);
     if (empty($availablegateways)) {
         echo $OUTPUT->notification(get_string('nogatewaysavailable', 'local_payid'), 'warning');
     } else {
@@ -103,6 +111,19 @@ if (in_array($order->status, ['pending', 'waiting_payment'], true)) {
         $params = \core_payment\helper::gateways_modal_link_params('local_payid', 'order', (int)$order->id, $description);
         $params['type'] = 'button';
         $params['class'] = 'btn btn-primary btn-lg w-100';
+
+        // Auto-select and launch directly when only 1 payment gateway is active.
+        if (count($availablegateways) === 1) {
+            $singlegw = reset($availablegateways);
+            $gwname = get_string('gatewayname', 'paygw_' . $singlegw);
+            echo html_writer::div(
+                get_string('autoselectedgateway', 'local_payid', s($gwname)),
+                'small text-muted mb-2'
+            );
+            $params['data-action'] = 'local_payid/directPay';
+            $params['data-gateway'] = $singlegw;
+        }
+
         echo html_writer::tag('button', get_string('paynow', 'local_payid'), $params);
         echo html_writer::link(
             new moodle_url('/local/payid/checkout.php', ['orderid' => $order->id]),
