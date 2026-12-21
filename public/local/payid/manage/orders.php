@@ -38,6 +38,12 @@ $orderid = optional_param('orderid', 0, PARAM_INT);
 $page = optional_param('page', 0, PARAM_INT);
 $perpage = 50;
 
+if ($action === 'sync' && $orderid > 0 && confirm_sesskey() && has_capability('local/payid:manageorders', $context)) {
+    $paid = order_manager::sync_order_payment_status($orderid);
+    $msg = $paid ? get_string('syncpaid', 'local_payid') : get_string('syncstillwaiting', 'local_payid');
+    redirect(new moodle_url('/local/payid/manage/orders.php'), $msg, null, $paid ? \core\output\notification::NOTIFY_SUCCESS : \core\output\notification::NOTIFY_INFO);
+}
+
 if ($action === 'markpaid' && $orderid > 0 && confirm_sesskey() && has_capability('local/payid:manageorders', $context)) {
     order_manager::deliver_order($orderid, 0, (int)$USER->id, 'manual');
     redirect(new moodle_url('/local/payid/manage/orders.php'), get_string('ordermarkedpaid', 'local_payid'), null, \core\output\notification::NOTIFY_SUCCESS);
@@ -130,7 +136,15 @@ if (empty($orders)) {
     ];
     foreach ($orders as $o) {
         $u = $DB->get_record('user', ['id' => $o->userid], 'id, firstname, lastname, email');
-        $acts = html_writer::link(new moodle_url('/local/payid/invoice.php', ['id' => $o->id]), get_string('viewinvoice', 'local_payid'), ['class' => 'btn btn-outline-secondary btn-sm me-1']);
+        $acts = html_writer::link(new moodle_url('/local/payid/invoice.php', ['id' => $o->id]), get_string('viewinvoice', 'local_payid'), ['class' => 'btn btn-outline-secondary btn-sm me-1']) .
+            html_writer::link(new moodle_url('/local/payid/manage/order_webhook.php', ['orderid' => $o->id]), get_string('webhooks', 'local_payid'), ['class' => 'btn btn-outline-info btn-sm me-1']);
+        if ($canmanage && in_array($o->status, ['pending', 'waiting_payment'], true)) {
+            $acts .= html_writer::link(
+                new moodle_url('/local/payid/manage/orders.php', ['action' => 'sync', 'orderid' => $o->id, 'sesskey' => sesskey()]),
+                get_string('syncstatus', 'local_payid'),
+                ['class' => 'btn btn-outline-primary btn-sm me-1']
+            );
+        }
         if ($canmanage && in_array($o->status, ['pending', 'waiting_payment', 'expired'], true)) {
             $acts .= html_writer::link(
                 new moodle_url('/local/payid/manage/orders.php', ['action' => 'markpaid', 'orderid' => $o->id, 'sesskey' => sesskey()]),

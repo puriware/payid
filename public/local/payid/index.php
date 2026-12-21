@@ -29,10 +29,19 @@ use local_payid\catalog_manager;
 
 $type = optional_param('type', '', PARAM_ALPHA);
 $search = optional_param('q', '', PARAM_TEXT);
+$categoryid = optional_param('cat', 0, PARAM_INT);
+$sort = optional_param('sort', 'default', PARAM_ALPHAEXT);
+$page = optional_param('page', 0, PARAM_INT);
+$perpage = 12;
 
 $context = context_system::instance();
 $PAGE->set_context($context);
-$PAGE->set_url(new moodle_url('/local/payid/index.php', array_filter(['type' => $type, 'q' => $search])));
+$PAGE->set_url(new moodle_url('/local/payid/index.php', array_filter([
+    'type' => $type,
+    'q' => $search,
+    'cat' => $categoryid ?: null,
+    'sort' => ($sort !== 'default') ? $sort : null,
+])));
 $PAGE->set_pagelayout('standard');
 $PAGE->set_title(get_string('catalog', 'local_payid'));
 $PAGE->set_heading(get_string('catalog', 'local_payid'));
@@ -58,6 +67,15 @@ $typeoptions = [
     'bundle' => get_string('type_bundle', 'local_payid'),
 ];
 echo html_writer::select($typeoptions, 'type', $type, false, ['class' => 'form-select form-select-sm', 'style' => 'width:auto;']);
+$catoptions = [0 => get_string('allcategories', 'local_payid')] + \core_course_category::make_categories_list();
+echo html_writer::select($catoptions, 'cat', $categoryid, false, ['class' => 'form-select form-select-sm', 'style' => 'width:auto;max-width:190px;']);
+$sortoptions = [
+    'default' => get_string('sort_default', 'local_payid'),
+    'newest' => get_string('sort_newest', 'local_payid'),
+    'price_asc' => get_string('sort_price_asc', 'local_payid'),
+    'price_desc' => get_string('sort_price_desc', 'local_payid'),
+];
+echo html_writer::select($sortoptions, 'sort', $sort, false, ['class' => 'form-select form-select-sm', 'style' => 'width:auto;']);
 echo html_writer::tag('button', get_string('search'), ['type' => 'submit', 'class' => 'btn btn-primary btn-sm']);
 echo html_writer::end_tag('form');
 
@@ -89,7 +107,8 @@ if (has_capability('local/payid:manageproducts', $context)) {
 echo html_writer::end_div();
 echo html_writer::end_div();
 
-$products = catalog_manager::get_active_products($type ?: null, $search);
+$totalproducts = catalog_manager::count_active_products($type ?: null, $search, $categoryid);
+$products = catalog_manager::get_active_products($type ?: null, $search, $categoryid, $sort, $page * $perpage, $perpage);
 
 if (empty($products)) {
     echo $OUTPUT->notification(get_string('noproducts', 'local_payid'), 'info');
@@ -104,7 +123,16 @@ if (empty($products)) {
 
         echo html_writer::start_div('col-md-6 col-lg-4');
         $cardextra = ($product->type === 'bundle') ? ' payid-card-bundle' : ' payid-card-single';
-        echo html_writer::start_div('card h-100 shadow-sm payid-product-card' . $cardextra);
+        echo html_writer::start_div('card h-100 shadow-sm payid-product-card overflow-hidden' . $cardextra);
+        $imgurl = catalog_manager::get_product_image_url((int)$product->id, $product->courses);
+        if ($imgurl) {
+            echo html_writer::empty_tag('img', [
+                'src' => $imgurl,
+                'alt' => format_string($product->name),
+                'class' => 'card-img-top',
+                'style' => 'height:170px;object-fit:cover;',
+            ]);
+        }
         echo html_writer::start_div('card-body d-flex flex-column');
 
         // Type, duration & discount badges.
@@ -195,6 +223,7 @@ if (empty($products)) {
         echo html_writer::end_div();
     }
     echo html_writer::end_div();
+    echo html_writer::div($OUTPUT->paging_bar($totalproducts, $page, $perpage, $PAGE->url), 'mt-4');
 }
 
 echo $OUTPUT->footer();

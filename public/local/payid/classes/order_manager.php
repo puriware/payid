@@ -135,6 +135,13 @@ class order_manager {
 
         $transaction->allow_commit();
 
+        // Trigger Moodle core event.
+        \local_payid\event\order_created::create([
+            'objectid' => $order->id,
+            'context' => \context_system::instance(),
+            'userid' => $userid,
+        ])->trigger();
+
         // If 100% discounted (total == 0), deliver immediately without payment gateway.
         if ((float)$order->total_amount <= 0.0) {
             self::deliver_order($order->id, 0, $userid, 'free');
@@ -286,6 +293,12 @@ class order_manager {
 
             $transaction->allow_commit();
 
+            \local_payid\event\order_paid::create([
+                'objectid' => $order->id,
+                'context' => \context_system::instance(),
+                'relateduserid' => (int)$order->userid,
+            ])->trigger();
+
             notifier::send_payment_success($order, array_values($enrolledcourses));
 
             return true;
@@ -404,5 +417,11 @@ class order_manager {
         $DB->update_record('local_payid_orders', $order);
 
         $transaction->allow_commit();
+
+        \local_payid\event\order_refunded::create([
+            'objectid' => $order->id,
+            'context' => \context_system::instance(),
+            'relateduserid' => (int)$order->userid,
+        ])->trigger();
     }
 }

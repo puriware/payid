@@ -251,6 +251,12 @@ class voucher_manager {
 
             $transaction->allow_commit();
 
+            \local_payid\event\voucher_redeemed::create([
+                'objectid' => (int)$voucher->id,
+                'context' => \context_system::instance(),
+                'userid' => $userid,
+            ])->trigger();
+
             notifier::send_voucher_redeemed($userid, $voucher->code, $enrolledcourses);
 
             return [

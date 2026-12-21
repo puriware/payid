@@ -84,36 +84,142 @@ class catalog_manager {
     }
 
     /**
-     * Get all active products visible in catalog (respecting sale_start/sale_end).
+     * Get all active products visible in catalog with optional type, search, category, sort, and pagination.
      *
-     * @param string|null $type Optional filter: 'single' or 'bundle'
-     * @param string $search Optional search term
+     * @param string|null $type
+     * @param string $search
+     * @param int $categoryid
+     * @param string $sort default|newest|price_asc|price_desc
+     * @param int $limitfrom
+     * @param int $limitnum
      * @return array
      */
-    public static function get_active_products(?string $type = null, string $search = ''): array {
+    public static function get_active_products(
+        ?string $type = null,
+        string $search = '',
+        int $categoryid = 0,
+        string $sort = 'default',
+        int $limitfrom = 0,
+        int $limitnum = 0
+    ): array {
         global $DB;
 
         $now = time();
         $params = ['status' => 'active', 'now1' => $now, 'now2' => $now];
-        $where = "status = :status
-                  AND (sale_start = 0 OR sale_start <= :now1)
-                  AND (sale_end = 0 OR sale_end >= :now2)";
+        $where = "p.status = :status
+                  AND (p.sale_start = 0 OR p.sale_start <= :now1)
+                  AND (p.sale_end = 0 OR p.sale_end >= :now2)";
 
         if ($type === 'single' || $type === 'bundle') {
-            $where .= " AND type = :type";
+            $where .= " AND p.type = :type";
             $params['type'] = $type;
         }
         if ($search !== '') {
-            $where .= " AND (" . $DB->sql_like('name', ':s1', false) . " OR " . $DB->sql_like('code', ':s2', false) . ")";
+            $where .= " AND (" . $DB->sql_like('p.name', ':s1', false) . " OR " . $DB->sql_like('p.code', ':s2', false) . ")";
             $params['s1'] = '%' . $DB->sql_like_escape($search) . '%';
             $params['s2'] = '%' . $DB->sql_like_escape($search) . '%';
         }
+        if ($categoryid > 0) {
+            $where .= " AND EXISTS (
+                SELECT 1 FROM {local_payid_prod_courses} pc
+                JOIN {course} c ON c.id = pc.courseid
+                WHERE pc.productid = p.id AND c.category = :catid
+            )";
+            $params['catid'] = $categoryid;
+        }
 
-        $products = $DB->get_records_select('local_payid_products', $where, $params, 'sortorder ASC, id DESC');
+        $orderby = match ($sort) {
+            'price_asc' => 'p.price ASC, p.id DESC',
+            'price_desc' => 'p.price DESC, p.id DESC',
+            'newest' => 'p.timecreated DESC, p.id DESC',
+            default => 'p.sortorder ASC, p.id DESC',
+        };
+
+        $sql = "SELECT p.* FROM {local_payid_products} p WHERE {$where} ORDER BY {$orderby}";
+        $products = $DB->get_records_sql($sql, $params, $limitfrom, $limitnum);
         foreach ($products as $product) {
             $product->courses = self::get_product_courses((int)$product->id);
         }
         return $products;
+    }
+
+    /**
+     * Count active products matching filters (for catalog pagination).
+     *
+     * @param string|null $type
+     * @param string $search
+     * @param int $categoryid
+     * @return int
+     */
+    public static function count_active_products(?string $type = null, string $search = '', int $categoryid = 0): int {
+        global $DB;
+        $now = time();
+        $params = ['status' => 'active', 'now1' => $now, 'now2' => $now];
+        $where = "p.status = :status
+                  AND (p.sale_start = 0 OR p.sale_start <= :now1)
+                  AND (p.sale_end = 0 OR p.sale_end >= :now2)";
+        if ($type === 'single' || $type === 'bundle') {
+            $where .= " AND p.type = :type";
+            $params['type'] = $type;
+        }
+        if ($search !== '') {
+            $where .= " AND (" . $DB->sql_like('p.name', ':s1', false) . " OR " . $DB->sql_like('p.code', ':s2', false) . ")";
+            $params['s1'] = '%' . $DB->sql_like_escape($search) . '%';
+            $params['s2'] = '%' . $DB->sql_like_escape($search) . '%';
+        }
+        if ($categoryid > 0) {
+            $where .= " AND EXISTS (
+                SELECT 1 FROM {local_payid_prod_courses} pc
+                JOIN {course} c ON c.id = pc.courseid
+                WHERE pc.productid = p.id AND c.category = :catid
+            )";
+            $params['catid'] = $categoryid;
+        }
+        return (int)$DB->count_records_sql("SELECT COUNT(p.id) FROM {local_payid_products} p WHERE {$where}", $params);
+    }
+
+    /**
+     * Get product cover image URL (uploaded thumbnail or fallback to first course image).
+     *
+     * @param int $productid
+     * @param array $courses
+     * @return string|null
+     */
+    public static function get_product_image_url(int $productid, array $courses = []): ?string {
+        $context = \context_system::instance();
+        $fs = get_file_storage();
+        $files = $fs->get_area_files($context->id, 'local_payid', 'productimage', $productid, 'itemid, filepath, filename', false);
+        if (!empty($files)) {
+            $file = reset($files);
+            return \moodle_url::make_pluginfile_url(
+                $file->get_contextid(),
+                $file->get_component(),
+                $file->get_filearea(),
+                $file->get_itemid(),
+                $file->get_filepath(),
+                $file->get_filename()
+            )->out(false);
+        }
+        if (empty($courses)) {
+            $courses = self::get_product_courses($productid);
+        }
+        if (!empty($courses)) {
+            $first = reset($courses);
+            $courseobj = new \core_course_list_element($first);
+            foreach ($courseobj->get_course_overviewfiles() as $file) {
+                if ($file->is_valid_image()) {
+                    return \moodle_url::make_pluginfile_url(
+                        $file->get_contextid(),
+                        $file->get_component(),
+                        $file->get_filearea(),
+                        null,
+                        $file->get_filepath(),
+                        $file->get_filename()
+                    )->out(false);
+                }
+            }
+        }
+        return null;
     }
 
     /**
@@ -287,17 +393,21 @@ class catalog_manager {
 
     /**
      * Check whether a user currently has active (non-expired, non-suspended) enrolment in a course.
+     * Respects configurable early-renewal window so learners close to expiry can stack/renew.
      *
      * @param int $userid
      * @param int $courseid
+     * @param bool $respectrenewalwindow
      * @return bool
      */
-    public static function user_has_active_course_access(int $userid, int $courseid): bool {
+    public static function user_has_active_course_access(int $userid, int $courseid, bool $respectrenewalwindow = false): bool {
         global $DB;
         if ($userid <= 0 || $courseid <= SITEID) {
             return false;
         }
         $now = time();
+        $windowsecs = $respectrenewalwindow ? max(0, (int)get_config('local_payid', 'renewalwindowdays')) * DAYSECS : 0;
+        $threshold = $now + $windowsecs;
         $sql = "SELECT 1
                   FROM {user_enrolments} ue
                   JOIN {enrol} e ON e.id = ue.enrolid
@@ -306,19 +416,19 @@ class catalog_manager {
                    AND ue.status = :active
                    AND e.status = :enabled
                    AND (ue.timestart = 0 OR ue.timestart <= :now1)
-                   AND (ue.timeend = 0 OR ue.timeend > :now2)";
+                   AND (ue.timeend = 0 OR ue.timeend > :threshold)";
         return $DB->record_exists_sql($sql, [
             'userid' => $userid,
             'courseid' => $courseid,
             'active' => ENROL_USER_ACTIVE,
             'enabled' => ENROL_INSTANCE_ENABLED,
             'now1' => $now,
-            'now2' => $now,
+            'threshold' => $threshold,
         ]);
     }
 
     /**
-     * Check whether a user already owns (has active access to all courses in) a product or package.
+     * Check whether a user already owns (has active access outside early-renewal window to all courses in) a product.
      *
      * @param int $userid
      * @param \stdClass $product
@@ -333,7 +443,7 @@ class catalog_manager {
             return false;
         }
         foreach ($courses as $course) {
-            if (!self::user_has_active_course_access($userid, (int)$course->id)) {
+            if (!self::user_has_active_course_access($userid, (int)$course->id, true)) {
                 return false;
             }
         }

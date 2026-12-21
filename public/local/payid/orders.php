@@ -25,10 +25,20 @@
 require_once(__DIR__ . '/../../config.php');
 
 use local_payid\catalog_manager;
+use local_payid\order_manager;
 
 require_login();
 if (isguestuser()) {
     redirect(new moodle_url(get_login_url()));
+}
+
+$cancelid = optional_param('cancel', 0, PARAM_INT);
+if ($cancelid > 0 && confirm_sesskey()) {
+    $target = $DB->get_record('local_payid_orders', ['id' => $cancelid, 'userid' => $USER->id]);
+    if ($target && $target->status === 'pending') {
+        order_manager::update_status($cancelid, 'cancelled');
+        redirect(new moodle_url('/local/payid/orders.php'), get_string('ordercancelled', 'local_payid'), null, \core\output\notification::NOTIFY_INFO);
+    }
 }
 
 $context = context_system::instance();
@@ -75,7 +85,17 @@ if (empty($orders)) {
             $actions .= html_writer::link(
                 new moodle_url('/local/payid/checkout.php', ['orderid' => $order->id]),
                 get_string('paynow', 'local_payid'),
-                ['class' => 'btn btn-primary btn-sm']
+                ['class' => 'btn btn-primary btn-sm me-1']
+            );
+        }
+        if ($order->status === 'pending') {
+            $actions .= html_writer::link(
+                new moodle_url('/local/payid/orders.php', ['cancel' => $order->id, 'sesskey' => sesskey()]),
+                get_string('cancel'),
+                [
+                    'class' => 'btn btn-outline-danger btn-sm',
+                    'onclick' => 'return confirm(' . json_encode(get_string('confirmcancelorder', 'local_payid')) . ');',
+                ]
             );
         }
 

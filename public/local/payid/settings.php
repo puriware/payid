@@ -56,6 +56,13 @@ if ($hassiteconfig ||
             PARAM_TEXT
         ));
         $settings->add(new admin_setting_configtext(
+            'local_payid/renewalwindowdays',
+            get_string('renewalwindowdays', 'local_payid'),
+            get_string('renewalwindowdays_desc', 'local_payid'),
+            7,
+            PARAM_INT
+        ));
+        $settings->add(new admin_setting_configtext(
             'local_payid/companyname',
             get_string('companyname', 'local_payid'),
             get_string('companyname_desc', 'local_payid'),

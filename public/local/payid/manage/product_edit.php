@@ -48,7 +48,17 @@ if ($mform->is_cancelled()) {
 } else if ($data = $mform->get_data()) {
     $data->description = $data->description_editor['text'] ?? '';
     $data->descriptionformat = $data->description_editor['format'] ?? FORMAT_HTML;
-    catalog_manager::save_product($data, $data->courseids ?? []);
+    $productid = catalog_manager::save_product($data, $data->courseids ?? []);
+    if (!empty($data->coverimage)) {
+        file_save_draft_area_files(
+            $data->coverimage,
+            $context->id,
+            'local_payid',
+            'productimage',
+            $productid,
+            ['subdirs' => 0, 'maxfiles' => 1]
+        );
+    }
     redirect($returnurl, get_string('productsaved', 'local_payid'), null, \core\output\notification::NOTIFY_SUCCESS);
 }
 
@@ -59,6 +69,9 @@ if ($id > 0) {
         'format' => $product->descriptionformat,
     ];
     $product->courseids = array_keys($product->courses);
+    $draftitemid = file_get_submitted_draft_itemid('coverimage');
+    file_prepare_draft_area($draftitemid, $context->id, 'local_payid', 'productimage', $id, ['subdirs' => 0, 'maxfiles' => 1]);
+    $product->coverimage = $draftitemid;
     $mform->set_data($product);
 }
 

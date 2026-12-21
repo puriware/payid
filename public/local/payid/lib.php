@@ -80,3 +80,32 @@ function local_payid_extend_navigation(global_navigation $navigation): void {
         'local_payid_orders'
     );
 }
+
+/**
+ * Serve product cover images uploaded via Moodle File API.
+ *
+ * @param stdClass $course
+ * @param stdClass $cm
+ * @param context $context
+ * @param string $filearea
+ * @param array $args
+ * @param bool $forcedownload
+ * @param array $options
+ * @return bool
+ */
+function local_payid_pluginfile($course, $cm, $context, $filearea, $args, $forcedownload, array $options = []): bool {
+    if ($context->contextlevel !== CONTEXT_SYSTEM || $filearea !== 'productimage') {
+        return false;
+    }
+    $itemid = (int)array_shift($args);
+    $filename = array_pop($args);
+    $filepath = empty($args) ? '/' : '/' . implode('/', $args) . '/';
+
+    $fs = get_file_storage();
+    $file = $fs->get_file($context->id, 'local_payid', $filearea, $itemid, $filepath, $filename);
+    if (!$file || $file->is_directory()) {
+        return false;
+    }
+    send_stored_file($file, 86400, 0, $forcedownload, $options);
+    return true;
+}

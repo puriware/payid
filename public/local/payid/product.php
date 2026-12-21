@@ -50,8 +50,17 @@ $owned = (isloggedin() && !isguestuser()) && catalog_manager::user_owns_product(
 
 echo html_writer::start_div('row g-4');
 
-// Left column: description & included courses.
+// Left column: cover image, description & included courses.
 echo html_writer::start_div('col-lg-8');
+$imgurl = catalog_manager::get_product_image_url((int)$product->id, $product->courses);
+if ($imgurl) {
+    echo html_writer::empty_tag('img', [
+        'src' => $imgurl,
+        'alt' => format_string($product->name),
+        'class' => 'img-fluid rounded shadow-sm mb-4 w-100',
+        'style' => 'max-height:320px;object-fit:cover;',
+    ]);
+}
 echo html_writer::start_div('card mb-4');
 echo html_writer::start_div('card-body');
 echo html_writer::tag('h4', get_string('description'), ['class' => 'card-title']);

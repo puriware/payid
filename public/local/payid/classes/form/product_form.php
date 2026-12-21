@@ -55,6 +55,12 @@ class product_form extends \moodleform {
         $mform->addElement('editor', 'description_editor', get_string('description'));
         $mform->setType('description_editor', PARAM_RAW);
 
+        $mform->addElement('filemanager', 'coverimage', get_string('coverimage', 'local_payid'), null, [
+            'subdirs' => 0,
+            'maxfiles' => 1,
+            'accepted_types' => ['web_image'],
+        ]);
+
         // Multi-course selector (1 course = single, >1 courses = bundle).
         $courses = $DB->get_records_select_menu('course', 'id <> :siteid', ['siteid' => SITEID], 'fullname ASC', 'id, fullname');
         $mform->addElement('autocomplete', 'courseids', get_string('includedcourses', 'local_payid'), $courses, [

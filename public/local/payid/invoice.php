@@ -133,13 +133,20 @@ if ($order->status === 'paid' && !empty($order->enrol_logs)) {
     echo html_writer::end_tag('ul');
 }
 
-echo html_writer::start_div('d-flex justify-content-between mt-4 d-print-none');
+echo html_writer::start_div('d-flex justify-content-between mt-4 d-print-none flex-wrap gap-2');
 echo html_writer::link(new moodle_url('/local/payid/orders.php'), '&larr; ' . get_string('myorders', 'local_payid'), ['class' => 'btn btn-outline-secondary']);
-echo html_writer::tag('button', get_string('printinvoice', 'local_payid'), [
-    'type' => 'button',
-    'class' => 'btn btn-primary',
-    'onclick' => 'window.print()',
-]);
+echo html_writer::div(
+    html_writer::link(
+        new moodle_url('/local/payid/invoice_pdf.php', ['id' => $order->id]),
+        get_string('downloadpdf', 'local_payid'),
+        ['class' => 'btn btn-outline-primary me-2']
+    ) .
+    html_writer::tag('button', get_string('printinvoice', 'local_payid'), [
+        'type' => 'button',
+        'class' => 'btn btn-primary',
+        'onclick' => 'window.print()',
+    ])
+);
 echo html_writer::end_div();
 
 echo html_writer::end_div();
