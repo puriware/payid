@@ -34,6 +34,8 @@ $batch = optional_param('batch', '', PARAM_ALPHANUMEXT);
 $export = optional_param('export', '', PARAM_ALPHA);
 $toggleid = optional_param('toggle', 0, PARAM_INT);
 $deleteid = optional_param('delete', 0, PARAM_INT);
+$page = optional_param('page', 0, PARAM_INT);
+$perpage = 50;
 
 if ($toggleid > 0 && confirm_sesskey()) {
     $v = $DB->get_record('local_payid_vouchers', ['id' => $toggleid], '*', MUST_EXIST);
@@ -54,19 +56,20 @@ if ($batch !== '') {
     $params['batch'] = $batch;
 }
 
-$vouchers = $DB->get_records_select('local_payid_vouchers', $where, $params, 'id DESC', '*', 0, 500);
+$totalcount = $DB->count_records_select('local_payid_vouchers', $where, $params);
 
-// CSV export.
+// CSV export (all matching rows, sanitized against formula injection).
 if ($export === 'csv') {
+    $allvouchers = $DB->get_records_select('local_payid_vouchers', $where, $params, 'id DESC');
     header('Content-Type: text/csv; charset=utf-8');
     header('Content-Disposition: attachment; filename="payid_vouchers_' . date('Ymd_His') . '.csv"');
     $out = fopen('php://output', 'w');
     fputcsv($out, ['Code', 'Batch ID', 'Product ID', 'Course ID', 'Duration', 'Used', 'Max Uses', 'Valid Until', 'Enabled', 'Notes']);
-    foreach ($vouchers as $v) {
+    foreach ($allvouchers as $v) {
         $dur = $v->duration_unit === 'product'
             ? 'Follow Product'
             : catalog_manager::format_duration((int)$v->duration_value, (string)$v->duration_unit);
-        fputcsv($out, [
+        fputcsv($out, array_map([catalog_manager::class, 'sanitize_csv_cell'], [
             $v->code,
             $v->batch_id,
             $v->productid,
@@ -77,11 +80,13 @@ if ($export === 'csv') {
             $v->valid_until ? date('Y-m-d H:i', (int)$v->valid_until) : '',
             $v->enabled ? 'YES' : 'NO',
             $v->notes,
-        ]);
+        ]));
     }
     fclose($out);
     exit;
 }
+
+$vouchers = $DB->get_records_select('local_payid_vouchers', $where, $params, 'id DESC', '*', $page * $perpage, $perpage);
 
 $PAGE->set_context($context);
 $PAGE->set_url(new moodle_url('/local/payid/manage/vouchers.php', array_filter(['batch' => $batch])));
@@ -91,11 +96,12 @@ $PAGE->set_heading(get_string('managevouchers', 'local_payid'));
 
 echo $OUTPUT->header();
 
+echo catalog_manager::render_admin_tabs('vouchers');
+
 echo html_writer::start_div('d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3');
 echo html_writer::div(
     html_writer::link(new moodle_url('/local/payid/manage/voucher_generate.php'), '+ ' . get_string('generatevouchers', 'local_payid'), ['class' => 'btn btn-success btn-sm']) . ' ' .
-    html_writer::link(new moodle_url('/local/payid/manage/vouchers.php', array_filter(['batch' => $batch, 'export' => 'csv'])), get_string('exportcsv', 'local_payid'), ['class' => 'btn btn-outline-primary btn-sm']) . ' ' .
-    html_writer::link(new moodle_url('/local/payid/manage/dashboard.php'), get_string('dashboard', 'local_payid'), ['class' => 'btn btn-outline-secondary btn-sm'])
+    html_writer::link(new moodle_url('/local/payid/manage/vouchers.php', array_filter(['batch' => $batch, 'export' => 'csv'])), get_string('exportcsv', 'local_payid'), ['class' => 'btn btn-outline-primary btn-sm'])
 );
 
 // Batch filter.
@@ -140,8 +146,14 @@ if (empty($vouchers)) {
         $toggleurl = new moodle_url('/local/payid/manage/vouchers.php', array_filter(['batch' => $batch, 'toggle' => $v->id, 'sesskey' => sesskey()]));
         $delurl = new moodle_url('/local/payid/manage/vouchers.php', array_filter(['batch' => $batch, 'delete' => $v->id, 'sesskey' => sesskey()]));
 
+        $copybtn = html_writer::tag('button', get_string('copycode', 'local_payid'), [
+            'type' => 'button',
+            'class' => 'btn btn-outline-secondary btn-sm ms-1 py-0 px-1',
+            'onclick' => 'navigator.clipboard.writeText(' . json_encode($v->code) . '); this.textContent=' . json_encode(get_string('copied', 'local_payid')) . ';',
+        ]);
+
         $table->data[] = [
-            html_writer::tag('code', s($v->code)),
+            html_writer::tag('code', s($v->code)) . $copybtn,
             html_writer::tag('small', s($v->batch_id ?: '-')),
             s($target),
             s($dur),
@@ -149,10 +161,14 @@ if (empty($vouchers)) {
             $v->valid_until ? userdate($v->valid_until) : '-',
             $v->enabled ? html_writer::span(get_string('enabled', 'local_payid'), 'badge bg-success') : html_writer::span(get_string('disabled'), 'badge bg-secondary'),
             html_writer::link($toggleurl, $v->enabled ? get_string('disable') : get_string('enable'), ['class' => 'btn btn-outline-warning btn-sm me-1']) .
-            html_writer::link($delurl, get_string('delete'), ['class' => 'btn btn-outline-danger btn-sm']),
+            html_writer::link($delurl, get_string('delete'), [
+                'class' => 'btn btn-outline-danger btn-sm',
+                'onclick' => 'return confirm(' . json_encode(get_string('confirmdelete', 'local_payid')) . ');',
+            ]),
         ];
     }
     echo html_writer::table($table);
+    echo $OUTPUT->paging_bar($totalcount, $page, $perpage, $PAGE->url);
 }
 
 echo $OUTPUT->footer();

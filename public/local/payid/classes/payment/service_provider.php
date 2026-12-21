@@ -41,8 +41,17 @@ class service_provider implements \core_payment\local\callback\service_provider 
      * @return payable
      */
     public static function get_payable(string $paymentarea, int $itemid): payable {
-        global $DB;
+        global $DB, $USER;
         $order = $DB->get_record('local_payid_orders', ['id' => $itemid], '*', MUST_EXIST);
+
+        // Enforce ownership when invoked in an authenticated browser/AJAX request (not server webhooks).
+        if (!defined('NO_MOODLE_COOKIES') && !empty($USER->id)) {
+            $context = \context_system::instance();
+            if ((int)$order->userid !== (int)$USER->id && !has_capability('local/payid:manageorders', $context)) {
+                throw new \moodle_exception('ordernotfound', 'local_payid');
+            }
+        }
+
         return new payable((float)$order->total_amount, (string)$order->currency, (int)$order->accountid);
     }
 

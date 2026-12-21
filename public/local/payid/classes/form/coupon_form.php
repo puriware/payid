@@ -84,4 +84,35 @@ class coupon_form extends \moodleform {
 
         $this->add_action_buttons();
     }
+
+    /**
+     * Validate coupon code uniqueness, discount bounds, and validity window.
+     *
+     * @param array $data
+     * @param array $files
+     * @return array
+     */
+    public function validation($data, $files): array {
+        global $DB;
+        $errors = parent::validation($data, $files);
+
+        $code = strtoupper(trim($data['code'] ?? ''));
+        $existing = $DB->get_record('local_payid_coupons', ['code' => $code]);
+        if ($existing && (int)$existing->id !== (int)($data['id'] ?? 0)) {
+            $errors['code'] = get_string('couponcodeexists', 'local_payid');
+        }
+
+        $value = (float)($data['discount_value'] ?? 0);
+        if ($value <= 0) {
+            $errors['discount_value'] = get_string('invalidcouponvalue', 'local_payid');
+        } else if (($data['discount_type'] ?? '') === 'percent' && $value > 100) {
+            $errors['discount_value'] = get_string('invalidcouponpercent', 'local_payid');
+        }
+
+        if (!empty($data['valid_from']) && !empty($data['valid_until']) && $data['valid_until'] < $data['valid_from']) {
+            $errors['valid_until'] = get_string('invaliddatewindow', 'local_payid');
+        }
+
+        return $errors;
+    }
 }

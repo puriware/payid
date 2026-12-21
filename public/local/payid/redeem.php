@@ -35,6 +35,7 @@ $code = optional_param('code', '', PARAM_ALPHANUMEXT);
 $courseid = optional_param('courseid', 0, PARAM_INT);
 
 $context = context_system::instance();
+require_capability('local/payid:purchase', $context);
 $PAGE->set_context($context);
 $PAGE->set_url(new moodle_url('/local/payid/redeem.php'));
 $PAGE->set_pagelayout('standard');

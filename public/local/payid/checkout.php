@@ -32,6 +32,7 @@ $orderid = required_param('orderid', PARAM_INT);
 $order = order_manager::get_order($orderid);
 
 $context = context_system::instance();
+require_capability('local/payid:purchase', $context);
 if (!$order || ((int)$order->userid !== (int)$USER->id && !has_capability('local/payid:manageorders', $context))) {
     throw new moodle_exception('ordernotfound', 'local_payid');
 }
@@ -59,7 +60,13 @@ echo html_writer::start_div('card-body');
 
 echo html_writer::tag('h4', get_string('ordernumber', 'local_payid') . ': ' . s($order->order_number), ['class' => 'card-title']);
 echo html_writer::tag('p', get_string('orderstatus', 'local_payid') . ': ' .
-    html_writer::span(get_string('status_' . $order->status, 'local_payid'), 'badge bg-warning text-dark'), ['class' => 'mb-3']);
+    html_writer::span(get_string('status_' . $order->status, 'local_payid'), 'badge bg-warning text-dark'), ['class' => 'mb-2']);
+if (!empty($order->timeexpired) && in_array($order->status, ['pending', 'waiting_payment'], true)) {
+    echo html_writer::div(
+        get_string('paybefore', 'local_payid', userdate($order->timeexpired)),
+        'alert alert-info py-2 px-3 small mb-3'
+    );
+}
 
 // Line items.
 $table = new html_table();
@@ -91,6 +98,11 @@ if (in_array($order->status, ['pending', 'waiting_payment'], true)) {
         $params['type'] = 'button';
         $params['class'] = 'btn btn-primary btn-lg w-100';
         echo html_writer::tag('button', get_string('paynow', 'local_payid'), $params);
+        echo html_writer::link(
+            new moodle_url('/local/payid/checkout.php', ['orderid' => $order->id]),
+            get_string('checkpaymentstatus', 'local_payid'),
+            ['class' => 'btn btn-outline-secondary w-100 mt-2']
+        );
     }
 } else {
     echo $OUTPUT->notification(get_string('ordercannotbepaid', 'local_payid'), 'error');

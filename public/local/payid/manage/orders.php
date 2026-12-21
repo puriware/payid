@@ -35,6 +35,8 @@ $status = optional_param('status', '', PARAM_ALPHAEXT);
 $export = optional_param('export', '', PARAM_ALPHA);
 $action = optional_param('action', '', PARAM_ALPHA);
 $orderid = optional_param('orderid', 0, PARAM_INT);
+$page = optional_param('page', 0, PARAM_INT);
+$perpage = 50;
 
 if ($action === 'markpaid' && $orderid > 0 && confirm_sesskey() && has_capability('local/payid:manageorders', $context)) {
     order_manager::deliver_order($orderid, 0, (int)$USER->id, 'manual');
@@ -53,15 +55,16 @@ if ($status !== '') {
     $params['status'] = $status;
 }
 
-$orders = $DB->get_records_select('local_payid_orders', $where, $params, 'timecreated DESC', '*', 0, 500);
+$totalcount = $DB->count_records_select('local_payid_orders', $where, $params);
 
 if ($export === 'csv') {
+    $allorders = $DB->get_records_select('local_payid_orders', $where, $params, 'timecreated DESC');
     header('Content-Type: text/csv; charset=utf-8');
     header('Content-Disposition: attachment; filename="payid_orders_' . date('Ymd_His') . '.csv"');
     $out = fopen('php://output', 'w');
     fputcsv($out, ['Order Number', 'User ID', 'Subtotal', 'Discount', 'Total', 'Currency', 'Gateway', 'Status', 'Created', 'Paid At']);
-    foreach ($orders as $o) {
-        fputcsv($out, [
+    foreach ($allorders as $o) {
+        fputcsv($out, array_map([catalog_manager::class, 'sanitize_csv_cell'], [
             $o->order_number,
             $o->userid,
             $o->subtotal,
@@ -72,11 +75,13 @@ if ($export === 'csv') {
             $o->status,
             date('Y-m-d H:i:s', (int)$o->timecreated),
             $o->timepaid ? date('Y-m-d H:i:s', (int)$o->timepaid) : '',
-        ]);
+        ]));
     }
     fclose($out);
     exit;
 }
+
+$orders = $DB->get_records_select('local_payid_orders', $where, $params, 'timecreated DESC', '*', $page * $perpage, $perpage);
 
 $PAGE->set_context($context);
 $PAGE->set_url(new moodle_url('/local/payid/manage/orders.php', array_filter(['status' => $status])));
@@ -86,10 +91,11 @@ $PAGE->set_heading(get_string('manageorders', 'local_payid'));
 
 echo $OUTPUT->header();
 
+echo catalog_manager::render_admin_tabs('orders');
+
 echo html_writer::start_div('d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3');
 echo html_writer::div(
-    html_writer::link(new moodle_url('/local/payid/manage/orders.php', array_filter(['status' => $status, 'export' => 'csv'])), get_string('exportcsv', 'local_payid'), ['class' => 'btn btn-outline-primary btn-sm']) . ' ' .
-    html_writer::link(new moodle_url('/local/payid/manage/dashboard.php'), get_string('dashboard', 'local_payid'), ['class' => 'btn btn-outline-secondary btn-sm'])
+    html_writer::link(new moodle_url('/local/payid/manage/orders.php', array_filter(['status' => $status, 'export' => 'csv'])), get_string('exportcsv', 'local_payid'), ['class' => 'btn btn-outline-primary btn-sm'])
 );
 
 $statusopts = [
@@ -129,14 +135,20 @@ if (empty($orders)) {
             $acts .= html_writer::link(
                 new moodle_url('/local/payid/manage/orders.php', ['action' => 'markpaid', 'orderid' => $o->id, 'sesskey' => sesskey()]),
                 get_string('markpaid', 'local_payid'),
-                ['class' => 'btn btn-outline-success btn-sm me-1']
+                [
+                    'class' => 'btn btn-outline-success btn-sm me-1',
+                    'onclick' => 'return confirm(' . json_encode(get_string('confirmmarkpaid', 'local_payid')) . ');',
+                ]
             );
         }
         if ($canmanage && $o->status === 'paid') {
             $acts .= html_writer::link(
                 new moodle_url('/local/payid/manage/orders.php', ['action' => 'revoke', 'orderid' => $o->id, 'sesskey' => sesskey()]),
                 get_string('revokeaccess', 'local_payid'),
-                ['class' => 'btn btn-outline-danger btn-sm']
+                [
+                    'class' => 'btn btn-outline-danger btn-sm',
+                    'onclick' => 'return confirm(' . json_encode(get_string('confirmrevoke', 'local_payid')) . ');',
+                ]
             );
         }
         $table->data[] = [
@@ -150,6 +162,7 @@ if (empty($orders)) {
         ];
     }
     echo html_writer::table($table);
+    echo $OUTPUT->paging_bar($totalcount, $page, $perpage, $PAGE->url);
 }
 
 echo $OUTPUT->footer();

@@ -119,6 +119,13 @@ class helper {
             if ($expectedtoken === '' || !hash_equals($expectedtoken, $receivedtoken)) {
                 return ['httpcode' => 403, 'message' => 'Invalid callback token'];
             }
+            if (!empty($tx->xendit_invoice_id) && !empty($data['id']) && !hash_equals((string)$tx->xendit_invoice_id, (string)$data['id'])) {
+                return ['httpcode' => 403, 'message' => 'Invoice ID mismatch'];
+            }
+            $paidamount = (float)($data['paid_amount'] ?? ($data['amount'] ?? 0));
+            if ($paidamount > 0 && $paidamount < (float)$tx->amount) {
+                return ['httpcode' => 400, 'message' => 'Amount mismatch'];
+            }
 
             $status = strtoupper((string)($data['status'] ?? ''));
             $tx->payment_channel = (string)($data['payment_channel'] ?? ($data['payment_method'] ?? ''));

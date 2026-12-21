@@ -44,9 +44,10 @@ $PAGE->set_heading(get_string('manageproducts', 'local_payid'));
 
 echo $OUTPUT->header();
 
+echo catalog_manager::render_admin_tabs('products');
+
 echo html_writer::div(
-    html_writer::link(new moodle_url('/local/payid/manage/product_edit.php'), '+ ' . get_string('addproduct', 'local_payid'), ['class' => 'btn btn-primary btn-sm']) . ' ' .
-    html_writer::link(new moodle_url('/local/payid/manage/dashboard.php'), get_string('dashboard', 'local_payid'), ['class' => 'btn btn-outline-secondary btn-sm']),
+    html_writer::link(new moodle_url('/local/payid/manage/product_edit.php'), '+ ' . get_string('addproduct', 'local_payid'), ['class' => 'btn btn-success btn-sm']),
     'mb-3'
 );
 
@@ -79,7 +80,10 @@ if (empty($products)) {
             catalog_manager::format_duration((int)$p->duration_value, (string)$p->duration_unit),
             get_string('prodstatus_' . $p->status, 'local_payid'),
             html_writer::link($editurl, get_string('edit'), ['class' => 'btn btn-outline-primary btn-sm me-1']) .
-            html_writer::link($delurl, get_string('delete'), ['class' => 'btn btn-outline-danger btn-sm']),
+            html_writer::link($delurl, get_string('delete'), [
+                'class' => 'btn btn-outline-danger btn-sm',
+                'onclick' => 'return confirm(' . json_encode(get_string('confirmdelete', 'local_payid')) . ');',
+            ]),
         ];
     }
     echo html_writer::table($table);

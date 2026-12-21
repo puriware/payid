@@ -171,6 +171,14 @@ class helper {
             $timestamp = (string)($headers['request-timestamp'] ?? '');
             $receivedsig = (string)($headers['signature'] ?? '');
 
+            $expectedclientid = (string)($config['clientid'] ?? '');
+            if ($expectedclientid === '' || !hash_equals($expectedclientid, $clientid)) {
+                return ['httpcode' => 403, 'message' => 'Invalid Client-Id'];
+            }
+            if ((int)round((float)($data['order']['amount'] ?? 0)) < (int)round((float)$tx->amount)) {
+                return ['httpcode' => 400, 'message' => 'Amount mismatch'];
+            }
+
             $expected = self::build_signature(
                 $clientid,
                 $requestid,

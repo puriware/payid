@@ -1,5 +1,12 @@
 .payid-product-card {
     transition: transform 0.15s ease, box-shadow 0.15s ease;
+    border-top: 3px solid #6c757d;
+}
+.payid-product-card.payid-card-bundle {
+    border-top-color: #0dcaf0;
+}
+.payid-product-card.payid-card-single {
+    border-top-color: #0d6efd;
 }
 .payid-product-card:hover {
     transform: translateY(-2px);

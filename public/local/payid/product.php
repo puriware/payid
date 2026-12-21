@@ -30,6 +30,9 @@ $id = required_param('id', PARAM_INT);
 $product = catalog_manager::get_product($id, MUST_EXIST);
 
 $context = context_system::instance();
+if ($product->status !== 'active' && !has_capability('local/payid:manageproducts', $context)) {
+    throw new moodle_exception('productnotavailable', 'local_payid');
+}
 $PAGE->set_context($context);
 $PAGE->set_url(new moodle_url('/local/payid/product.php', ['id' => $id]));
 $PAGE->set_pagelayout('standard');
@@ -84,7 +87,11 @@ echo html_writer::div($typebadge);
 
 echo html_writer::tag('div', $priceformatted, ['class' => 'fs-3 fw-bold text-primary']);
 if (!empty($product->compare_price) && (float)$product->compare_price > (float)$product->price) {
-    echo html_writer::tag('del', catalog_manager::format_idr((float)$product->compare_price, $product->currency), ['class' => 'text-muted']);
+    $pct = (int)round(((float)$product->compare_price - (float)$product->price) / (float)$product->compare_price * 100);
+    echo html_writer::div(
+        html_writer::tag('del', catalog_manager::format_idr((float)$product->compare_price, $product->currency), ['class' => 'text-muted me-2']) .
+        ($pct > 0 ? html_writer::span(get_string('savepercent', 'local_payid', $pct), 'badge bg-danger') : '')
+    );
 }
 
 echo html_writer::tag('hr', '');
@@ -94,12 +101,18 @@ echo html_writer::tag('p', '<strong>' . get_string('productcode', 'local_payid')
 if ($soldout) {
     echo html_writer::tag('button', get_string('soldout', 'local_payid'), ['class' => 'btn btn-secondary w-100', 'disabled' => 'disabled']);
 } else if (isloggedin() && !isguestuser()) {
+    $buynowurl = new moodle_url('/local/payid/cart.php', [
+        'action' => 'buynow',
+        'productid' => $product->id,
+        'sesskey' => sesskey(),
+    ]);
     $addurl = new moodle_url('/local/payid/cart.php', [
         'action' => 'add',
         'productid' => $product->id,
         'sesskey' => sesskey(),
     ]);
-    echo html_writer::link($addurl, get_string('addtocart', 'local_payid'), ['class' => 'btn btn-primary w-100 mb-2']);
+    echo html_writer::link($buynowurl, get_string('buynow', 'local_payid'), ['class' => 'btn btn-primary w-100 mb-2']);
+    echo html_writer::link($addurl, get_string('addtocart', 'local_payid'), ['class' => 'btn btn-outline-primary w-100 mb-2']);
     echo html_writer::link(new moodle_url('/local/payid/redeem.php'), get_string('havevoucherbtn', 'local_payid'), ['class' => 'btn btn-outline-success w-100']);
 } else {
     echo html_writer::link(new moodle_url(get_login_url()), get_string('logintobuy', 'local_payid'), ['class' => 'btn btn-primary w-100']);

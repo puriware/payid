@@ -102,15 +102,23 @@ if (empty($products)) {
         $coursecount = count($product->courses);
 
         echo html_writer::start_div('col-md-6 col-lg-4');
-        echo html_writer::start_div('card h-100 shadow-sm payid-product-card');
+        $cardextra = ($product->type === 'bundle') ? ' payid-card-bundle' : ' payid-card-single';
+        echo html_writer::start_div('card h-100 shadow-sm payid-product-card' . $cardextra);
         echo html_writer::start_div('card-body d-flex flex-column');
 
-        // Type & duration badges.
+        // Type, duration & discount badges.
         $typebadge = $product->type === 'bundle'
             ? html_writer::span(get_string('type_bundle', 'local_payid') . " ({$coursecount} " . get_string('courses') . ")", 'badge bg-info text-dark')
             : html_writer::span(get_string('type_single', 'local_payid'), 'badge bg-secondary');
         $durationbadge = html_writer::span(s($durationlabel), 'badge bg-light text-dark border');
-        echo html_writer::div($typebadge . ' ' . $durationbadge, 'mb-2 d-flex gap-1 flex-wrap');
+        $savingsbadge = '';
+        if (!empty($product->compare_price) && (float)$product->compare_price > (float)$product->price && (float)$product->compare_price > 0) {
+            $pct = (int)round(((float)$product->compare_price - (float)$product->price) / (float)$product->compare_price * 100);
+            if ($pct > 0) {
+                $savingsbadge = ' ' . html_writer::span(get_string('savepercent', 'local_payid', $pct), 'badge bg-danger');
+            }
+        }
+        echo html_writer::div($typebadge . ' ' . $durationbadge . $savingsbadge, 'mb-2 d-flex gap-1 flex-wrap');
 
         // Product Title.
         $detailurl = new moodle_url('/local/payid/product.php', ['id' => $product->id]);
@@ -149,16 +157,22 @@ if (empty($products)) {
         }
         echo html_writer::div($pricehtml, 'mb-2');
 
-        echo html_writer::start_div('d-flex gap-2');
+        echo html_writer::start_div('d-flex gap-2 flex-wrap');
         if ($soldout) {
             echo html_writer::tag('button', get_string('soldout', 'local_payid'), ['class' => 'btn btn-secondary btn-sm flex-grow-1', 'disabled' => 'disabled']);
         } else if (isloggedin() && !isguestuser()) {
+            $buynowurl = new moodle_url('/local/payid/cart.php', [
+                'action' => 'buynow',
+                'productid' => $product->id,
+                'sesskey' => sesskey(),
+            ]);
             $addurl = new moodle_url('/local/payid/cart.php', [
                 'action' => 'add',
                 'productid' => $product->id,
                 'sesskey' => sesskey(),
             ]);
-            echo html_writer::link($addurl, get_string('addtocart', 'local_payid'), ['class' => 'btn btn-primary btn-sm flex-grow-1']);
+            echo html_writer::link($buynowurl, get_string('buynow', 'local_payid'), ['class' => 'btn btn-primary btn-sm flex-grow-1']);
+            echo html_writer::link($addurl, '+ ' . get_string('cartshort', 'local_payid'), ['class' => 'btn btn-outline-primary btn-sm', 'title' => get_string('addtocart', 'local_payid')]);
         } else {
             echo html_writer::link(new moodle_url(get_login_url()), get_string('logintobuy', 'local_payid'), ['class' => 'btn btn-primary btn-sm flex-grow-1']);
         }

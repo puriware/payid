@@ -38,6 +38,7 @@ $productid = optional_param('productid', 0, PARAM_INT);
 $couponcode = optional_param('coupon', '', PARAM_ALPHANUMEXT);
 
 $context = context_system::instance();
+require_capability('local/payid:purchase', $context);
 $PAGE->set_context($context);
 $PAGE->set_url(new moodle_url('/local/payid/cart.php'));
 $PAGE->set_pagelayout('standard');
@@ -45,6 +46,24 @@ $PAGE->set_title(get_string('cart', 'local_payid'));
 $PAGE->set_heading(get_string('cart', 'local_payid'));
 $PAGE->navbar->add(get_string('catalog', 'local_payid'), new moodle_url('/local/payid/index.php'));
 $PAGE->navbar->add(get_string('cart', 'local_payid'));
+
+if ($action === 'buynow' && $productid > 0 && confirm_sesskey()) {
+    try {
+        cart_manager::add_item((int)$USER->id, $productid);
+        $order = order_manager::create_order_from_cart((int)$USER->id, '');
+        if ($order->status === 'paid') {
+            redirect(
+                new moodle_url('/local/payid/invoice.php', ['id' => $order->id, 'paid' => 1]),
+                get_string('orderfreecompleted', 'local_payid'),
+                null,
+                \core\output\notification::NOTIFY_SUCCESS
+            );
+        }
+        redirect(new moodle_url('/local/payid/checkout.php', ['orderid' => $order->id]));
+    } catch (\moodle_exception $e) {
+        redirect(new moodle_url('/local/payid/index.php'), $e->getMessage(), null, \core\output\notification::NOTIFY_ERROR);
+    }
+}
 
 if ($action === 'add' && $productid > 0 && confirm_sesskey()) {
     try {

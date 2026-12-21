@@ -131,6 +131,10 @@ class helper {
             if ($privatekey === '' || !hash_equals($expected, $receivedsignature)) {
                 return ['httpcode' => 403, 'message' => 'Invalid signature'];
             }
+            $cbamount = (float)($data['total_amount'] ?? ($data['amount_received'] ?? 0));
+            if ($cbamount > 0 && $cbamount < (float)$tx->amount) {
+                return ['httpcode' => 400, 'message' => 'Amount mismatch'];
+            }
 
             $status = strtoupper((string)($data['status'] ?? ''));
             $tx->raw_notification = $rawjson;

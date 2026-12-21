@@ -28,6 +28,9 @@ class create_transaction extends external_api {
             'description' => $description,
         ]);
         self::validate_context(\context_system::instance());
+        if ($params['component'] === 'local_payid' && class_exists('\local_payid\order_manager')) {
+            \local_payid\order_manager::assert_payable_for_user((int)$params['itemid'], (int)$USER->id);
+        }
         return helper::create_transaction($params['component'], $params['paymentarea'], $params['itemid'], $params['description'], $USER);
     }
 

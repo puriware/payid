@@ -144,6 +144,35 @@ class order_manager {
     }
 
     /**
+     * Assert that an order exists, belongs to the user (or manager), and is still payable.
+     * Prevents IDOR and payment creation on already-paid or expired orders.
+     *
+     * @param int $orderid
+     * @param int $userid
+     * @return \stdClass
+     */
+    public static function assert_payable_for_user(int $orderid, int $userid): \stdClass {
+        global $DB;
+
+        $order = $DB->get_record('local_payid_orders', ['id' => $orderid]);
+        if (!$order) {
+            throw new \moodle_exception('ordernotfound', 'local_payid');
+        }
+        $context = \context_system::instance();
+        if ((int)$order->userid !== $userid && !has_capability('local/payid:manageorders', $context, $userid)) {
+            throw new \moodle_exception('ordernotfound', 'local_payid');
+        }
+        if (!in_array($order->status, ['pending', 'waiting_payment'], true)) {
+            throw new \moodle_exception('ordercannotbepaid', 'local_payid');
+        }
+        if (!empty($order->timeexpired) && (int)$order->timeexpired < time()) {
+            self::update_status($orderid, 'expired');
+            throw new \moodle_exception('ordercannotbepaid', 'local_payid');
+        }
+        return $order;
+    }
+
+    /**
      * Get full order details with line items and user info.
      *
      * @param int $orderid

@@ -255,3 +255,19 @@ $string['privacy:metadata:voucherid'] = 'The ID of the redeemed voucher.';
 $string['privacy:metadata:courseid'] = 'The ID of the enrolled course.';
 $string['privacy:metadata:action'] = 'The enrolment action (enrol, extend, revoke).';
 $string['privacy:metadata:timecreated'] = 'The timestamp when the record was created.';
+
+// v1.0.1 UI/UX & Security Validation strings.
+$string['buynow'] = 'Buy Now';
+$string['cartshort'] = 'Cart';
+$string['savepercent'] = 'Save {$a}%';
+$string['paybefore'] = 'Complete payment before: {$a}';
+$string['checkpaymentstatus'] = 'Refresh / Check Payment Status';
+$string['copycode'] = 'Copy';
+$string['copied'] = 'Copied!';
+$string['confirmdelete'] = 'Are you sure you want to delete this item?';
+$string['confirmmarkpaid'] = 'Mark this order as PAID and immediately enrol the user into all included courses?';
+$string['confirmrevoke'] = 'Refund this order and suspend the user\'s course access?';
+$string['couponcodeexists'] = 'This coupon code already exists.';
+$string['invalidcouponvalue'] = 'Discount value must be greater than 0.';
+$string['invalidcouponpercent'] = 'Percentage discount cannot exceed 100%.';
+$string['invaliddatewindow'] = 'End date must be after start date.';

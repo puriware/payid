@@ -284,4 +284,46 @@ class catalog_manager {
         $sold = (int)$DB->get_field_sql($sql, ['productid' => $product->id, 'status' => 'paid']);
         return $sold >= (int)$product->max_sales;
     }
+
+    /**
+     * Sanitize a CSV cell value to prevent spreadsheet formula injection (Excel/Calc DDE).
+     *
+     * @param mixed $value
+     * @return string
+     */
+    public static function sanitize_csv_cell($value): string {
+        $str = (string)$value;
+        if ($str !== '' && preg_match('/^[=+\-@\t\r]/', $str)) {
+            return "'" . $str;
+        }
+        return $str;
+    }
+
+    /**
+     * Render consistent admin navigation tabs across all local_payid/manage pages.
+     *
+     * @param string $active Active tab key: dashboard|products|coupons|vouchers|orders
+     * @return string HTML
+     */
+    public static function render_admin_tabs(string $active): string {
+        $tabs = [
+            'dashboard' => ['/local/payid/manage/dashboard.php', get_string('dashboard', 'local_payid')],
+            'products' => ['/local/payid/manage/products.php', get_string('manageproducts', 'local_payid')],
+            'coupons' => ['/local/payid/manage/coupons.php', get_string('managecoupons', 'local_payid')],
+            'vouchers' => ['/local/payid/manage/vouchers.php', get_string('managevouchers', 'local_payid')],
+            'orders' => ['/local/payid/manage/orders.php', get_string('manageorders', 'local_payid')],
+        ];
+        $html = \html_writer::start_div('d-flex flex-wrap gap-2 mb-4 pb-2 border-bottom');
+        foreach ($tabs as $key => [$url, $label]) {
+            $cls = ($key === $active) ? 'btn btn-primary btn-sm' : 'btn btn-outline-primary btn-sm';
+            $html .= \html_writer::link(new \moodle_url($url), $label, ['class' => $cls]);
+        }
+        $html .= \html_writer::link(
+            new \moodle_url('/payment/accounts.php'),
+            get_string('paymentaccounts', 'payment'),
+            ['class' => 'btn btn-outline-secondary btn-sm ms-auto']
+        );
+        $html .= \html_writer::end_div();
+        return $html;
+    }
 }

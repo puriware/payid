@@ -39,14 +39,7 @@ $PAGE->set_heading(get_string('dashboard', 'local_payid'));
 echo $OUTPUT->header();
 
 // Admin navigation tabs.
-echo html_writer::start_div('d-flex flex-wrap gap-2 mb-4');
-echo html_writer::link(new moodle_url('/local/payid/manage/dashboard.php'), get_string('dashboard', 'local_payid'), ['class' => 'btn btn-primary btn-sm']);
-echo html_writer::link(new moodle_url('/local/payid/manage/products.php'), get_string('manageproducts', 'local_payid'), ['class' => 'btn btn-outline-primary btn-sm']);
-echo html_writer::link(new moodle_url('/local/payid/manage/coupons.php'), get_string('managecoupons', 'local_payid'), ['class' => 'btn btn-outline-primary btn-sm']);
-echo html_writer::link(new moodle_url('/local/payid/manage/vouchers.php'), get_string('managevouchers', 'local_payid'), ['class' => 'btn btn-outline-primary btn-sm']);
-echo html_writer::link(new moodle_url('/local/payid/manage/orders.php'), get_string('manageorders', 'local_payid'), ['class' => 'btn btn-outline-primary btn-sm']);
-echo html_writer::link(new moodle_url('/payment/accounts.php'), get_string('paymentaccounts', 'payment'), ['class' => 'btn btn-outline-secondary btn-sm']);
-echo html_writer::end_div();
+echo catalog_manager::render_admin_tabs('dashboard');
 
 $totalrevenue = (float)$DB->get_field_sql("SELECT COALESCE(SUM(total_amount), 0) FROM {local_payid_orders} WHERE status = 'paid'");
 $paidorders = $DB->count_records('local_payid_orders', ['status' => 'paid']);

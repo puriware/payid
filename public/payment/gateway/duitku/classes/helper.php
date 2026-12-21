@@ -135,6 +135,9 @@ class helper {
             if (!self::verify_callback_signature($data, (string)($config['merchantcode'] ?? ''), (string)($config['apikey'] ?? ''))) {
                 return ['httpcode' => 403, 'message' => 'Invalid signature'];
             }
+            if ((int)round((float)($data['amount'] ?? 0)) < (int)round((float)$tx->amount)) {
+                return ['httpcode' => 400, 'message' => 'Amount mismatch'];
+            }
 
             $resultcode = (string)($data['resultCode'] ?? '');
             $tx->payment_code = (string)($data['paymentCode'] ?? '');

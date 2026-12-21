@@ -210,6 +210,9 @@ class helper {
             if (!self::verify_signature($data, (string)($config['serverkey'] ?? ''))) {
                 return ['httpcode' => 403, 'message' => 'Invalid signature'];
             }
+            if ((int)round((float)($data['gross_amount'] ?? 0)) < (int)round((float)$tx->amount)) {
+                return ['httpcode' => 400, 'message' => 'Amount mismatch'];
+            }
 
             $txstatus = (string)($data['transaction_status'] ?? '');
             $fraudstatus = (string)($data['fraud_status'] ?? 'accept');

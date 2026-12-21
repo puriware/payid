@@ -4,6 +4,27 @@ Semua perubahan penting pada **PayID Commerce Suite for Moodle 5.3+** didokument
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan menggunakan [Semantic Versioning](https://semver.org/).
 
+## [1.0.1] - 2026-12-21
+
+### Security
+- **IDOR & Status Guard**: Menambahkan `order_manager::assert_payable_for_user()` serta validasi kepemilikan order pada `local_payid\payment\service_provider::get_payable()` dan seluruh 5 external API `paygw_*_create_transaction` agar user tidak dapat menginisiasi pembayaran atas order milik user lain atau order yang sudah lunas/kedaluwarsa.
+- **Defense-in-Depth Webhook Validation**:
+  - `paygw_midtrans`, `paygw_duitku`, `paygw_tripay`, `paygw_doku`, `paygw_xendit`: Menambahkan validasi kesesuaian nominal bayar (`amount >= tx->amount`).
+  - `paygw_xendit`: Menambahkan validasi kecocokan `xendit_invoice_id`.
+  - `paygw_tripay`: Menambahkan validasi header `X-Callback-Event === 'payment_status'`.
+  - `paygw_doku`: Menambahkan validasi kecocokan header `Client-Id`.
+- **Access Control**: Memblokir akses URL langsung ke produk `draft`/`archived` pada `product.php` untuk non-manager, serta menegakkan capability `local/payid:purchase` pada `cart.php`, `checkout.php`, dan `redeem.php`.
+- **CSV Formula Injection**: Menambahkan `catalog_manager::sanitize_csv_cell()` pada ekspor CSV di `manage/vouchers.php` dan `manage/orders.php`.
+- **Validasi Form Kupon**: Menambahkan validasi kode unik, nilai diskon `> 0`, batas persentase `<= 100%`, dan rentang tanggal pada `coupon_form.php`.
+
+### Improved (UI/UX)
+- **Moodle 5.3 Primary Navigation Hook**: Menambahkan `db/hooks.php` dan `classes/hook_callbacks.php` (`\core\hook\navigation\primary_extend`) agar menu **Katalog Kursus** tampil langsung di navbar utama tema Boost beserta jumlah item keranjang.
+- **Quick Buy ("Beli Langsung")**: Menambahkan tombol & aksi `buynow` pada katalog dan halaman detail produk untuk langsung membuat order dan menuju halaman pembayaran.
+- **Checkout UX**: Menampilkan batas waktu pembayaran (`timeexpired`) dan tombol **Segarkan / Cek Status Pembayaran** di `checkout.php`.
+- **Visual Katalog**: Menambahkan badge persentase diskon (`Hemat X%`) saat `compare_price` diisi dan aksen warna kartu pembeda Kursus Satuan vs Paket Kursus.
+- **Admin UX**: Menyatukan bar tab navigasi admin di semua halaman `manage/*.php`, menambahkan dialog konfirmasi pada semua aksi destruktif (Delete, Mark Paid, Revoke/Refund), tombol **Salin Kode (Copy)** satu-klik pada daftar voucher, serta paginasi (`paging_bar`) pada daftar voucher & pesanan.
+- Menambahkan 14 string bahasa baru secara sinkron untuk English (`en`) dan Bahasa Indonesia (`id`).
+
 ## [1.0.0] - 2026-12-21
 
 ### Added

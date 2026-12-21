@@ -246,3 +246,19 @@ $string['privacy:metadata:voucherid'] = 'ID voucher yang ditukarkan.';
 $string['privacy:metadata:courseid'] = 'ID kursus yang diikuti.';
 $string['privacy:metadata:action'] = 'Aksi enrolment (enrol, extend, revoke).';
 $string['privacy:metadata:timecreated'] = 'Waktu pencatatan.';
+
+// v1.0.1 UI/UX & Validasi Keamanan.
+$string['buynow'] = 'Beli Langsung';
+$string['cartshort'] = 'Keranjang';
+$string['savepercent'] = 'Hemat {$a}%';
+$string['paybefore'] = 'Selesaikan pembayaran sebelum: {$a}';
+$string['checkpaymentstatus'] = 'Segarkan / Cek Status Pembayaran';
+$string['copycode'] = 'Salin';
+$string['copied'] = 'Tersalin!';
+$string['confirmdelete'] = 'Apakah Anda yakin ingin menghapus item ini?';
+$string['confirmmarkpaid'] = 'Tandai pesanan ini LUNAS dan langsung daftarkan pengguna ke seluruh kursus?';
+$string['confirmrevoke'] = 'Refund pesanan ini dan tangguhkan (suspend) akses kursus pengguna?';
+$string['couponcodeexists'] = 'Kode kupon ini sudah digunakan.';
+$string['invalidcouponvalue'] = 'Nilai diskon harus lebih besar dari 0.';
+$string['invalidcouponpercent'] = 'Diskon persentase tidak boleh melebihi 100%.';
+$string['invaliddatewindow'] = 'Tanggal berakhir harus setelah tanggal mulai.';
