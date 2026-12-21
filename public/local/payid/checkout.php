@@ -37,8 +37,14 @@ if (!$order || ((int)$order->userid !== (int)$USER->id && !has_capability('local
     throw new moodle_exception('ordernotfound', 'local_payid');
 }
 
+// Actively sync payment status with gateway (handles localhost & delayed webhooks).
+if ($order->status === 'waiting_payment' && $order->gateway === 'midtrans' && class_exists('\paygw_midtrans\helper')) {
+    \paygw_midtrans\helper::sync_order_status((int)$order->id);
+    $order = order_manager::get_order($orderid);
+}
+
 if ($order->status === 'paid') {
-    redirect(new moodle_url('/local/payid/invoice.php', ['id' => $order->id]));
+    redirect(new moodle_url('/local/payid/invoice.php', ['id' => $order->id, 'paid' => 1]));
 }
 
 $PAGE->set_context($context);

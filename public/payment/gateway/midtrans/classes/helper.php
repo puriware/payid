@@ -47,6 +47,18 @@ class helper {
     }
 
     /**
+     * Get Midtrans Core/Status API base URL.
+     *
+     * @param string $environment
+     * @return string
+     */
+    public static function get_api_base_url(string $environment): string {
+        return $environment === 'production'
+            ? 'https://api.midtrans.com'
+            : 'https://api.sandbox.midtrans.com';
+    }
+
+    /**
      * Get Snap.js URL for frontend popup.
      *
      * @param string $environment
@@ -267,5 +279,124 @@ class helper {
         } finally {
             $lock->release();
         }
+    }
+
+    /**
+     * Actively query Midtrans Status API (/v2/{order_id}/status) and sync local payment & enrolment.
+     * Essential for localhost environments where webhooks cannot reach the server, or delayed webhooks.
+     *
+     * @param string $midtransorderid
+     * @return array{synced: bool, status: string, message: string}
+     */
+    public static function check_and_sync_transaction(string $midtransorderid): array {
+        global $DB;
+
+        $lockfactory = \core\lock\lock_config::get_lock_factory('paygw_midtrans');
+        $lock = $lockfactory->get_lock('mt_' . sha1($midtransorderid), 15);
+        if (!$lock) {
+            return ['synced' => false, 'status' => 'busy', 'message' => 'Lock busy'];
+        }
+
+        try {
+            $tx = $DB->get_record('paygw_midtrans', ['midtrans_orderid' => $midtransorderid]);
+            if (!$tx) {
+                return ['synced' => false, 'status' => 'not_found', 'message' => 'Transaction not found'];
+            }
+            if ((int)$tx->paymentid > 0 && $tx->status === 'paid') {
+                return ['synced' => true, 'status' => 'paid', 'message' => 'Already paid'];
+            }
+
+            $config = payment_helper::get_gateway_configuration($tx->component, $tx->paymentarea, (int)$tx->itemid, 'midtrans');
+            $url = self::get_api_base_url($config['environment'] ?? 'sandbox') . '/v2/' . rawurlencode($midtransorderid) . '/status';
+
+            $client = new http_client();
+            $response = $client->get($url, [
+                'headers' => [
+                    'Accept' => 'application/json',
+                    'Authorization' => 'Basic ' . base64_encode(($config['serverkey'] ?? '') . ':'),
+                ],
+                'http_errors' => false,
+            ]);
+
+            $httpcode = $response->getStatusCode();
+            $data = json_decode((string)$response->getBody(), true);
+            if ($httpcode < 200 || $httpcode >= 300 || !is_array($data)) {
+                return ['synced' => false, 'status' => $tx->status, 'message' => 'Midtrans HTTP ' . $httpcode];
+            }
+
+            $txstatus = (string)($data['transaction_status'] ?? '');
+            $fraudstatus = (string)($data['fraud_status'] ?? 'accept');
+            $tx->payment_type = (string)($data['payment_type'] ?? $tx->payment_type);
+            $tx->raw_notification = json_encode($data);
+            $tx->timemodified = time();
+
+            $ispaid = ($txstatus === 'settlement') || ($txstatus === 'capture' && $fraudstatus === 'accept');
+            if ($ispaid && (int)round((float)($data['gross_amount'] ?? 0)) >= (int)round((float)$tx->amount)) {
+                if ((int)$tx->paymentid === 0) {
+                    $paymentid = payment_helper::save_payment(
+                        (int)$tx->accountid,
+                        $tx->component,
+                        $tx->paymentarea,
+                        (int)$tx->itemid,
+                        (int)$tx->userid,
+                        (float)$tx->amount,
+                        $tx->currency,
+                        'midtrans'
+                    );
+                    $tx->paymentid = $paymentid;
+                    $tx->status = 'paid';
+                    $DB->update_record('paygw_midtrans', $tx);
+                    payment_helper::deliver_order($tx->component, $tx->paymentarea, (int)$tx->itemid, $paymentid, (int)$tx->userid);
+                }
+                return ['synced' => true, 'status' => 'paid', 'message' => 'Payment confirmed via Midtrans Status API'];
+            }
+
+            if (in_array($txstatus, ['deny', 'cancel', 'expire', 'failure'], true)) {
+                $mapped = ($txstatus === 'expire') ? 'expired' : (($txstatus === 'cancel') ? 'cancelled' : 'failed');
+                $tx->status = $mapped;
+                $DB->update_record('paygw_midtrans', $tx);
+                if ($tx->component === 'local_payid' && class_exists('\local_payid\order_manager')) {
+                    \local_payid\order_manager::update_status((int)$tx->itemid, $mapped, 'midtrans');
+                }
+                return ['synced' => true, 'status' => $mapped, 'message' => 'Status updated: ' . $mapped];
+            }
+
+            $DB->update_record('paygw_midtrans', $tx);
+            return ['synced' => false, 'status' => $txstatus ?: $tx->status, 'message' => 'Still ' . ($txstatus ?: 'pending')];
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /**
+     * Sync latest Midtrans transaction(s) for a Moodle component item (e.g. local_payid order).
+     *
+     * @param int $itemid
+     * @param string $component
+     * @param string $paymentarea
+     * @return array{synced: bool, status: string, message: string}
+     */
+    public static function sync_order_status(
+        int $itemid,
+        string $component = 'local_payid',
+        string $paymentarea = 'order'
+    ): array {
+        global $DB;
+
+        $txs = $DB->get_records('paygw_midtrans', [
+            'component' => $component,
+            'paymentarea' => $paymentarea,
+            'itemid' => $itemid,
+        ], 'id DESC', '*', 0, 3);
+
+        $last = ['synced' => false, 'status' => 'pending', 'message' => 'No Midtrans transaction found'];
+        foreach ($txs as $tx) {
+            $res = self::check_and_sync_transaction($tx->midtrans_orderid);
+            $last = $res;
+            if ($res['status'] === 'paid') {
+                return $res;
+            }
+        }
+        return $last;
     }
 }
