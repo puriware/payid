@@ -153,6 +153,9 @@ jobs:
             IFS=',' read -ra TARGETS <<< "$SELECTED_PLUGINS"
           fi
 
+          PUBLISHED=0
+          UNREGISTERED=()
+
           for raw_comp in "${TARGETS[@]}"; do
             comp=$(echo "$raw_comp" | xargs)
             ZIP_FILE="dist/${comp}-${VER}.zip"
@@ -169,8 +172,15 @@ jobs:
               -F "releaseNotes=${RELEASE_NOTES}")
 
             echo "Response (${HTTP_CODE}): $(cat /tmp/mp_resp.json)"
-            if [[ "$HTTP_CODE" -lt 200 || "$HTTP_CODE" -ge 300 ]]; then
+            if [[ "$HTTP_CODE" -eq 404 ]]; then
+              echo "::warning::Plugin '${comp}' is not registered yet on https://marketplace.moodle.com/. Register it once via the Moodle Marketplace web UI (upload ${ZIP_FILE}), then future releases will auto-publish."
+              UNREGISTERED+=("$comp")
+              continue
+            elif [[ "$HTTP_CODE" -lt 200 || "$HTTP_CODE" -ge 300 ]]; then
               echo "::error::Failed to publish ${comp} to Moodle Marketplace (HTTP ${HTTP_CODE})"
               exit 1
             fi
+            PUBLISHED=$((PUBLISHED + 1))
           done
+
+          echo "Moodle Marketplace summary: ${PUBLISHED} published, ${#UNREGISTERED[@]} not yet registered (${UNREGISTERED[*]:-none})."
