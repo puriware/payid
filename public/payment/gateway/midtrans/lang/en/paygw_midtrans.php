@@ -34,3 +34,7 @@ $string['privacy:metadata:paygw_midtrans'] = 'Stores Midtrans transaction metada
 $string['privacy:metadata:userid'] = 'The ID of the paying user.';
 $string['privacy:metadata:orderid'] = 'The Midtrans order identifier.';
 $string['privacy:metadata:status'] = 'The transaction status.';
+$string['privacy:metadata:external'] = 'User contact details are transmitted to Midtrans to process Snap payments.';
+$string['privacy:metadata:external:fullname'] = 'The buyer\'s full name sent to Midtrans.';
+$string['privacy:metadata:external:email'] = 'The buyer\'s email address sent to Midtrans.';
+$string['privacy:metadata:external:phone'] = 'The buyer\'s phone number sent to Midtrans.';

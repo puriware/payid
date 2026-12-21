@@ -22,3 +22,7 @@ $string['privacy:metadata:paygw_tripay'] = 'Stores Tripay transaction records li
 $string['privacy:metadata:userid'] = 'The ID of the paying user.';
 $string['privacy:metadata:merchantref'] = 'The Tripay merchant reference.';
 $string['privacy:metadata:status'] = 'The transaction status.';
+$string['privacy:metadata:external'] = 'User contact details are transmitted to Tripay to process Closed Payments.';
+$string['privacy:metadata:external:fullname'] = 'The buyer\'s full name sent to Tripay.';
+$string['privacy:metadata:external:email'] = 'The buyer\'s email address sent to Tripay.';
+$string['privacy:metadata:external:phone'] = 'The buyer\'s phone number sent to Tripay.';

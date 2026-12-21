@@ -25,3 +25,6 @@ $string['privacy:metadata:paygw_xendit'] = 'Stores Xendit invoice records linked
 $string['privacy:metadata:userid'] = 'The ID of the paying user.';
 $string['privacy:metadata:externalid'] = 'The Xendit external invoice identifier.';
 $string['privacy:metadata:status'] = 'The invoice status.';
+$string['privacy:metadata:external'] = 'User contact details are transmitted to Xendit to create XenInvoice payment pages.';
+$string['privacy:metadata:external:fullname'] = 'The buyer\'s full name sent to Xendit.';
+$string['privacy:metadata:external:email'] = 'The buyer\'s email address sent to Xendit.';

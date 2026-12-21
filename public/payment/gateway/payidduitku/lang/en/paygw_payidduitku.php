@@ -21,3 +21,7 @@ $string['privacy:metadata:paygw_payidduitku'] = 'Stores Duitku transaction recor
 $string['privacy:metadata:userid'] = 'The ID of the paying user.';
 $string['privacy:metadata:orderid'] = 'The Duitku merchant order identifier.';
 $string['privacy:metadata:status'] = 'The transaction status.';
+$string['privacy:metadata:external'] = 'User contact details are transmitted to Duitku to process POP payments.';
+$string['privacy:metadata:external:fullname'] = 'The buyer\'s full name sent to Duitku.';
+$string['privacy:metadata:external:email'] = 'The buyer\'s email address sent to Duitku.';
+$string['privacy:metadata:external:phone'] = 'The buyer\'s phone number sent to Duitku.';

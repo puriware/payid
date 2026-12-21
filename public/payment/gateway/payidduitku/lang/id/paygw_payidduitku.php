@@ -21,3 +21,7 @@ $string['privacy:metadata:paygw_payidduitku'] = 'Menyimpan catatan transaksi Dui
 $string['privacy:metadata:userid'] = 'ID pengguna pembayar.';
 $string['privacy:metadata:orderid'] = 'ID pesanan merchant Duitku.';
 $string['privacy:metadata:status'] = 'Status transaksi.';
+$string['privacy:metadata:external'] = 'Detail kontak pengguna dikirim ke Duitku untuk memproses pembayaran POP.';
+$string['privacy:metadata:external:fullname'] = 'Nama lengkap pembeli yang dikirim ke Duitku.';
+$string['privacy:metadata:external:email'] = 'Alamat email pembeli yang dikirim ke Duitku.';
+$string['privacy:metadata:external:phone'] = 'Nomor telepon pembeli yang dikirim ke Duitku.';

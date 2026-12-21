@@ -21,3 +21,7 @@ $string['privacy:metadata:paygw_doku'] = 'Menyimpan catatan transaksi DOKU Jokul
 $string['privacy:metadata:userid'] = 'ID pengguna pembayar.';
 $string['privacy:metadata:invoicenumber'] = 'Nomor invoice DOKU.';
 $string['privacy:metadata:status'] = 'Status transaksi.';
+$string['privacy:metadata:external'] = 'Detail kontak pengguna dikirim ke DOKU Jokul untuk memproses pembayaran Checkout.';
+$string['privacy:metadata:external:fullname'] = 'Nama lengkap pembeli yang dikirim ke DOKU.';
+$string['privacy:metadata:external:email'] = 'Alamat email pembeli yang dikirim ke DOKU.';
+$string['privacy:metadata:external:phone'] = 'Nomor telepon pembeli yang dikirim ke DOKU.';

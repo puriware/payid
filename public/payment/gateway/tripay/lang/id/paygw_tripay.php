@@ -22,3 +22,7 @@ $string['privacy:metadata:paygw_tripay'] = 'Menyimpan catatan transaksi Tripay y
 $string['privacy:metadata:userid'] = 'ID pengguna pembayar.';
 $string['privacy:metadata:merchantref'] = 'Referensi merchant Tripay.';
 $string['privacy:metadata:status'] = 'Status transaksi.';
+$string['privacy:metadata:external'] = 'Detail kontak pengguna dikirim ke Tripay untuk memproses pembayaran.';
+$string['privacy:metadata:external:fullname'] = 'Nama lengkap pembeli yang dikirim ke Tripay.';
+$string['privacy:metadata:external:email'] = 'Alamat email pembeli yang dikirim ke Tripay.';
+$string['privacy:metadata:external:phone'] = 'Nomor telepon pembeli yang dikirim ke Tripay.';

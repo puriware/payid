@@ -25,3 +25,6 @@ $string['privacy:metadata:paygw_xendit'] = 'Menyimpan catatan invoice Xendit yan
 $string['privacy:metadata:userid'] = 'ID pengguna pembayar.';
 $string['privacy:metadata:externalid'] = 'ID eksternal invoice Xendit.';
 $string['privacy:metadata:status'] = 'Status invoice.';
+$string['privacy:metadata:external'] = 'Detail kontak pengguna dikirim ke Xendit untuk membuat halaman pembayaran XenInvoice.';
+$string['privacy:metadata:external:fullname'] = 'Nama lengkap pembeli yang dikirim ke Xendit.';
+$string['privacy:metadata:external:email'] = 'Alamat email pembeli yang dikirim ke Xendit.';

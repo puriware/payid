@@ -34,3 +34,7 @@ $string['privacy:metadata:paygw_midtrans'] = 'Menyimpan metadata transaksi Midtr
 $string['privacy:metadata:userid'] = 'ID pengguna pembayar.';
 $string['privacy:metadata:orderid'] = 'ID pesanan Midtrans.';
 $string['privacy:metadata:status'] = 'Status transaksi.';
+$string['privacy:metadata:external'] = 'Detail kontak pengguna dikirim ke Midtrans untuk memproses pembayaran Snap.';
+$string['privacy:metadata:external:fullname'] = 'Nama lengkap pembeli yang dikirim ke Midtrans.';
+$string['privacy:metadata:external:email'] = 'Alamat email pembeli yang dikirim ke Midtrans.';
+$string['privacy:metadata:external:phone'] = 'Nomor telepon pembeli yang dikirim ke Midtrans.';

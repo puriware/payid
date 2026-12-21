@@ -21,3 +21,7 @@ $string['privacy:metadata:paygw_doku'] = 'Stores DOKU Jokul transaction records 
 $string['privacy:metadata:userid'] = 'The ID of the paying user.';
 $string['privacy:metadata:invoicenumber'] = 'The DOKU invoice number.';
 $string['privacy:metadata:status'] = 'The transaction status.';
+$string['privacy:metadata:external'] = 'User contact details are transmitted to DOKU Jokul to process Checkout payments.';
+$string['privacy:metadata:external:fullname'] = 'The buyer\'s full name sent to DOKU.';
+$string['privacy:metadata:external:email'] = 'The buyer\'s email address sent to DOKU.';
+$string['privacy:metadata:external:phone'] = 'The buyer\'s phone number sent to DOKU.';
