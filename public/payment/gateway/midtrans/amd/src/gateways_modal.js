@@ -21,19 +21,23 @@ const loadSnapJs = (snapJsUrl, clientKey) => new Promise((resolve, reject) => {
         resolve();
         return;
     }
+    const existing = document.querySelector(`script[src="${snapJsUrl}"]`);
+    if (existing) {
+        existing.remove();
+    }
     const script = document.createElement('script');
     script.src = snapJsUrl;
     script.setAttribute('data-client-key', clientKey);
     script.onload = () => resolve();
-    script.onerror = () => reject(new Error('Failed to load Midtrans Snap.js'));
+    script.onerror = () => reject(new Error('Failed to load Midtrans Snap.js from ' + snapJsUrl));
     document.head.appendChild(script);
 });
 
 export const process = async(component, paymentArea, itemId, description) => {
-    const [res] = await Ajax.call([{
+    const res = await Ajax.call([{
         methodname: 'paygw_midtrans_create_transaction',
         args: {component, paymentarea: paymentArea, itemid: parseInt(itemId, 10), description},
-    }]);
+    }])[0];
 
     if (res.snapmode === 'redirect' && res.redirecturl) {
         window.location.href = res.redirecturl;

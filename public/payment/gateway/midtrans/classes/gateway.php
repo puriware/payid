@@ -102,6 +102,25 @@ class gateway extends \core_payment\gateway {
     ): void {
         if ($data->enabled && (empty($data->merchantid) || empty($data->clientkey) || empty($data->serverkey))) {
             $errors['enabled'] = get_string('gatewaycannotbeenabled', 'payment');
+            return;
+        }
+        $env = $data->environment ?? 'sandbox';
+        $clientkey = trim((string)($data->clientkey ?? ''));
+        $serverkey = trim((string)($data->serverkey ?? ''));
+        if ($env === 'sandbox') {
+            if ($clientkey !== '' && str_starts_with($clientkey, 'Mid-client-')) {
+                $errors['clientkey'] = get_string('keyenvmismatch_sandbox', 'paygw_midtrans');
+            }
+            if ($serverkey !== '' && str_starts_with($serverkey, 'Mid-server-')) {
+                $errors['serverkey'] = get_string('keyenvmismatch_sandbox', 'paygw_midtrans');
+            }
+        } else if ($env === 'production') {
+            if ($clientkey !== '' && str_starts_with($clientkey, 'SB-')) {
+                $errors['clientkey'] = get_string('keyenvmismatch_production', 'paygw_midtrans');
+            }
+            if ($serverkey !== '' && str_starts_with($serverkey, 'SB-')) {
+                $errors['serverkey'] = get_string('keyenvmismatch_production', 'paygw_midtrans');
+            }
         }
     }
 }
