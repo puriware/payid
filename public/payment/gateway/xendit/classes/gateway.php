@@ -51,6 +51,14 @@ class gateway extends \core_payment\gateway {
     ): void {
         if ($data->enabled && (empty($data->secretkey) || empty($data->callbacktoken))) {
             $errors['enabled'] = get_string('gatewaycannotbeenabled', 'payment');
+            return;
+        }
+        $env = $data->environment ?? 'sandbox';
+        $secretkey = trim((string)($data->secretkey ?? ''));
+        if ($env === 'sandbox' && str_starts_with($secretkey, 'xnd_production_')) {
+            $errors['secretkey'] = get_string('keyenvmismatch_sandbox', 'paygw_xendit');
+        } else if ($env === 'production' && str_starts_with($secretkey, 'xnd_development_')) {
+            $errors['secretkey'] = get_string('keyenvmismatch_production', 'paygw_xendit');
         }
     }
 }

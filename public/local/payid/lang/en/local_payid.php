@@ -220,6 +220,7 @@ $string['status_refunded'] = 'Refunded';
 // Tasks & Notifications.
 $string['task_expire_orders'] = 'Expire overdue pending PayID orders';
 $string['task_expiry_reminders'] = 'Send course access expiry reminders';
+$string['task_reconcile_orders'] = 'Reconcile waiting PayID orders across payment gateways';
 $string['messageprovider:order_created'] = 'Order created confirmation';
 $string['messageprovider:payment_success'] = 'Payment confirmed and course access activated';
 $string['messageprovider:voucher_redeemed'] = 'Voucher redeemed confirmation';

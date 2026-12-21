@@ -313,6 +313,57 @@ class order_manager {
     }
 
     /**
+     * Actively synchronize payment status across all 5 Indonesian payment gateways
+     * that have recorded transactions for this order (handles gateway switching,
+     * localhost testing, and delayed webhooks).
+     *
+     * @param int $orderid
+     * @return bool True if order is now paid
+     */
+    public static function sync_order_payment_status(int $orderid): bool {
+        global $DB;
+
+        $order = $DB->get_record('local_payid_orders', ['id' => $orderid]);
+        if (!$order) {
+            return false;
+        }
+        if ($order->status === 'paid') {
+            return true;
+        }
+        if (!in_array($order->status, ['pending', 'waiting_payment'], true)) {
+            return false;
+        }
+
+        $gateways = ['midtrans', 'xendit', 'duitku', 'tripay', 'doku'];
+        // Prioritize the order's latest selected gateway first.
+        if (!empty($order->gateway) && in_array($order->gateway, $gateways, true)) {
+            $gateways = array_values(array_unique(array_merge([$order->gateway], $gateways)));
+        }
+
+        $dbman = $DB->get_manager();
+        foreach ($gateways as $gw) {
+            $table = 'paygw_' . $gw;
+            $helperclass = '\\paygw_' . $gw . '\\helper';
+            if (!$dbman->table_exists($table) || !class_exists($helperclass) || !method_exists($helperclass, 'sync_order_status')) {
+                continue;
+            }
+            if (!$DB->record_exists($table, ['component' => 'local_payid', 'paymentarea' => 'order', 'itemid' => $orderid])) {
+                continue;
+            }
+            try {
+                $res = $helperclass::sync_order_status($orderid, 'local_payid', 'order');
+                if (($res['status'] ?? '') === 'paid') {
+                    return true;
+                }
+            } catch (\Throwable $e) {
+                debugging("local_payid sync failed for {$gw} order #{$orderid}: " . $e->getMessage(), DEBUG_DEVELOPER);
+            }
+        }
+
+        return $DB->get_field('local_payid_orders', 'status', ['id' => $orderid]) === 'paid';
+    }
+
+    /**
      * Refund/revoke an order and suspend enrolled courses for that user.
      *
      * @param int $orderid

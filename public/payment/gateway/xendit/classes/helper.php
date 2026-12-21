@@ -172,4 +172,119 @@ class helper {
             $lock->release();
         }
     }
+
+    /**
+     * Actively query Xendit Invoice API (GET /v2/invoices/{id}) and sync payment & enrolment.
+     *
+     * @param string $externalid
+     * @return array{synced: bool, status: string, message: string}
+     */
+    public static function check_and_sync_transaction(string $externalid): array {
+        global $DB;
+
+        $lockfactory = \core\lock\lock_config::get_lock_factory('paygw_xendit');
+        $lock = $lockfactory->get_lock('xnd_' . sha1($externalid), 15);
+        if (!$lock) {
+            return ['synced' => false, 'status' => 'busy', 'message' => 'Lock busy'];
+        }
+
+        try {
+            $tx = $DB->get_record('paygw_xendit', ['external_id' => $externalid]);
+            if (!$tx || empty($tx->xendit_invoice_id)) {
+                return ['synced' => false, 'status' => 'not_found', 'message' => 'Invoice not found'];
+            }
+            if ((int)$tx->paymentid > 0 && $tx->status === 'paid') {
+                return ['synced' => true, 'status' => 'paid', 'message' => 'Already paid'];
+            }
+
+            $config = payment_helper::get_gateway_configuration($tx->component, $tx->paymentarea, (int)$tx->itemid, 'xendit');
+            $url = self::API_URL . '/' . rawurlencode($tx->xendit_invoice_id);
+
+            $client = new http_client();
+            $response = $client->get($url, [
+                'headers' => [
+                    'Accept' => 'application/json',
+                    'Authorization' => 'Basic ' . base64_encode(($config['secretkey'] ?? '') . ':'),
+                ],
+                'http_errors' => false,
+            ]);
+
+            $httpcode = $response->getStatusCode();
+            $data = json_decode((string)$response->getBody(), true);
+            if ($httpcode < 200 || $httpcode >= 300 || !is_array($data)) {
+                return ['synced' => false, 'status' => $tx->status, 'message' => 'Xendit HTTP ' . $httpcode];
+            }
+
+            $status = strtoupper((string)($data['status'] ?? ''));
+            $tx->payment_channel = (string)($data['payment_channel'] ?? ($data['payment_method'] ?? $tx->payment_channel));
+            $tx->raw_notification = json_encode($data);
+            $tx->timemodified = time();
+
+            $paidamount = (float)($data['paid_amount'] ?? ($data['amount'] ?? 0));
+            if (in_array($status, ['PAID', 'SETTLED'], true) && $paidamount >= (float)$tx->amount) {
+                if ((int)$tx->paymentid === 0) {
+                    $paymentid = payment_helper::save_payment(
+                        (int)$tx->accountid,
+                        $tx->component,
+                        $tx->paymentarea,
+                        (int)$tx->itemid,
+                        (int)$tx->userid,
+                        (float)$tx->amount,
+                        $tx->currency,
+                        'xendit'
+                    );
+                    $tx->paymentid = $paymentid;
+                    $tx->status = 'paid';
+                    $DB->update_record('paygw_xendit', $tx);
+                    payment_helper::deliver_order($tx->component, $tx->paymentarea, (int)$tx->itemid, $paymentid, (int)$tx->userid);
+                }
+                return ['synced' => true, 'status' => 'paid', 'message' => 'Payment confirmed via Xendit API'];
+            }
+
+            if ($status === 'EXPIRED') {
+                $tx->status = 'expired';
+                $DB->update_record('paygw_xendit', $tx);
+                if ($tx->component === 'local_payid' && class_exists('\local_payid\order_manager')) {
+                    \local_payid\order_manager::update_status((int)$tx->itemid, 'expired', 'xendit');
+                }
+                return ['synced' => true, 'status' => 'expired', 'message' => 'Invoice expired'];
+            }
+
+            $DB->update_record('paygw_xendit', $tx);
+            return ['synced' => false, 'status' => strtolower($status ?: $tx->status), 'message' => 'Still ' . ($status ?: 'PENDING')];
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /**
+     * Sync latest Xendit invoice(s) for a Moodle component item.
+     *
+     * @param int $itemid
+     * @param string $component
+     * @param string $paymentarea
+     * @return array{synced: bool, status: string, message: string}
+     */
+    public static function sync_order_status(
+        int $itemid,
+        string $component = 'local_payid',
+        string $paymentarea = 'order'
+    ): array {
+        global $DB;
+        $txs = $DB->get_records('paygw_xendit', [
+            'component' => $component,
+            'paymentarea' => $paymentarea,
+            'itemid' => $itemid,
+        ], 'id DESC', '*', 0, 3);
+
+        $last = ['synced' => false, 'status' => 'pending', 'message' => 'No Xendit invoice found'];
+        foreach ($txs as $tx) {
+            $res = self::check_and_sync_transaction($tx->external_id);
+            $last = $res;
+            if ($res['status'] === 'paid') {
+                return $res;
+            }
+        }
+        return $last;
+    }
 }

@@ -213,6 +213,7 @@ $string['status_refunded'] = 'Di-refund';
 
 $string['task_expire_orders'] = 'Kedaluwarsakan pesanan PayID yang belum dibayar';
 $string['task_expiry_reminders'] = 'Kirim pengingat masa aktif kursus akan habis';
+$string['task_reconcile_orders'] = 'Rekonsiliasi status pesanan PayID ke payment gateway';
 $string['messageprovider:order_created'] = 'Konfirmasi pesanan dibuat';
 $string['messageprovider:payment_success'] = 'Pembayaran lunas dan akses kursus aktif';
 $string['messageprovider:voucher_redeemed'] = 'Konfirmasi penukaran voucher';

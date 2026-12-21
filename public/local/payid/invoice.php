@@ -38,9 +38,9 @@ if (!$order || ((int)$order->userid !== (int)$USER->id && !has_capability('local
     throw new moodle_exception('ordernotfound', 'local_payid');
 }
 
-// Actively sync payment status if returning from payment gateway before webhook arrives.
-if ($order->status === 'waiting_payment' && $order->gateway === 'midtrans' && class_exists('\paygw_midtrans\helper')) {
-    \paygw_midtrans\helper::sync_order_status((int)$order->id);
+// Actively sync payment status across all 5 gateways if returning before webhook arrives.
+if (in_array($order->status, ['pending', 'waiting_payment'], true)) {
+    order_manager::sync_order_payment_status((int)$order->id);
     $order = order_manager::get_order($id);
 }
 

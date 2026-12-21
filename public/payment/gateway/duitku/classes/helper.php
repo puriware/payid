@@ -17,6 +17,12 @@ class helper {
             : 'https://api-sandbox.duitku.com/api/merchant/createInvoice';
     }
 
+    public static function get_status_api_url(string $environment): string {
+        return $environment === 'production'
+            ? 'https://passport.duitku.com/webapi/api/merchant/transactionStatus'
+            : 'https://sandbox.duitku.com/webapi/api/merchant/transactionStatus';
+    }
+
     public static function create_invoice(
         string $component,
         string $paymentarea,
@@ -46,7 +52,7 @@ class helper {
             'productDetails' => \core_text::substr(strip_tags($description), 0, 255),
             'customerVaName' => fullname($user),
             'email' => $user->email,
-            'phoneNumber' => $user->phone1 ?: '08000000000',
+            'phoneNumber' => preg_replace('/[^0-9]/', '', (string)($user->phone1 ?: '')) ?: '08000000000',
             'callbackUrl' => $callbackurl,
             'returnUrl' => $returnurl,
             'expiryPeriod' => $expirymins,
@@ -178,5 +184,122 @@ class helper {
         } finally {
             $lock->release();
         }
+    }
+
+    /**
+     * Actively query Duitku Transaction Status API and sync payment & enrolment.
+     *
+     * @param string $merchantorderid
+     * @return array{synced: bool, status: string, message: string}
+     */
+    public static function check_and_sync_transaction(string $merchantorderid): array {
+        global $DB;
+
+        $lockfactory = \core\lock\lock_config::get_lock_factory('paygw_duitku');
+        $lock = $lockfactory->get_lock('dtk_' . sha1($merchantorderid), 15);
+        if (!$lock) {
+            return ['synced' => false, 'status' => 'busy', 'message' => 'Lock busy'];
+        }
+
+        try {
+            $tx = $DB->get_record('paygw_duitku', ['merchant_order_id' => $merchantorderid]);
+            if (!$tx) {
+                return ['synced' => false, 'status' => 'not_found', 'message' => 'Transaction not found'];
+            }
+            if ((int)$tx->paymentid > 0 && $tx->status === 'paid') {
+                return ['synced' => true, 'status' => 'paid', 'message' => 'Already paid'];
+            }
+
+            $config = payment_helper::get_gateway_configuration($tx->component, $tx->paymentarea, (int)$tx->itemid, 'duitku');
+            $merchantcode = (string)($config['merchantcode'] ?? '');
+            $apikey = (string)($config['apikey'] ?? '');
+            $sig = md5($merchantcode . $merchantorderid . $apikey);
+
+            $client = new http_client();
+            $response = $client->post(self::get_status_api_url($config['environment'] ?? 'sandbox'), [
+                'headers' => ['Accept' => 'application/json', 'Content-Type' => 'application/json'],
+                'json' => [
+                    'merchantCode' => $merchantcode,
+                    'merchantOrderId' => $merchantorderid,
+                    'signature' => $sig,
+                ],
+                'http_errors' => false,
+            ]);
+
+            $httpcode = $response->getStatusCode();
+            $data = json_decode((string)$response->getBody(), true);
+            if ($httpcode < 200 || $httpcode >= 300 || !is_array($data)) {
+                return ['synced' => false, 'status' => $tx->status, 'message' => 'Duitku HTTP ' . $httpcode];
+            }
+
+            $statuscode = (string)($data['statusCode'] ?? '');
+            $tx->raw_notification = json_encode($data);
+            $tx->timemodified = time();
+
+            if ($statuscode === '00' && (int)round((float)($data['amount'] ?? 0)) >= (int)round((float)$tx->amount)) {
+                if ((int)$tx->paymentid === 0) {
+                    $paymentid = payment_helper::save_payment(
+                        (int)$tx->accountid,
+                        $tx->component,
+                        $tx->paymentarea,
+                        (int)$tx->itemid,
+                        (int)$tx->userid,
+                        (float)$tx->amount,
+                        $tx->currency,
+                        'duitku'
+                    );
+                    $tx->paymentid = $paymentid;
+                    $tx->status = 'paid';
+                    $DB->update_record('paygw_duitku', $tx);
+                    payment_helper::deliver_order($tx->component, $tx->paymentarea, (int)$tx->itemid, $paymentid, (int)$tx->userid);
+                }
+                return ['synced' => true, 'status' => 'paid', 'message' => 'Payment confirmed via Duitku Status API'];
+            }
+
+            if ($statuscode === '02') {
+                $tx->status = 'failed';
+                $DB->update_record('paygw_duitku', $tx);
+                if ($tx->component === 'local_payid' && class_exists('\local_payid\order_manager')) {
+                    \local_payid\order_manager::update_status((int)$tx->itemid, 'failed', 'duitku');
+                }
+                return ['synced' => true, 'status' => 'failed', 'message' => 'Transaction failed/cancelled'];
+            }
+
+            $DB->update_record('paygw_duitku', $tx);
+            return ['synced' => false, 'status' => $tx->status, 'message' => 'Still pending (code ' . $statuscode . ')'];
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /**
+     * Sync latest Duitku transaction(s) for a Moodle component item.
+     *
+     * @param int $itemid
+     * @param string $component
+     * @param string $paymentarea
+     * @return array{synced: bool, status: string, message: string}
+     */
+    public static function sync_order_status(
+        int $itemid,
+        string $component = 'local_payid',
+        string $paymentarea = 'order'
+    ): array {
+        global $DB;
+        $txs = $DB->get_records('paygw_duitku', [
+            'component' => $component,
+            'paymentarea' => $paymentarea,
+            'itemid' => $itemid,
+        ], 'id DESC', '*', 0, 3);
+
+        $last = ['synced' => false, 'status' => 'pending', 'message' => 'No Duitku transaction found'];
+        foreach ($txs as $tx) {
+            $res = self::check_and_sync_transaction($tx->merchant_order_id);
+            $last = $res;
+            if ($res['status'] === 'paid') {
+                return $res;
+            }
+        }
+        return $last;
     }
 }

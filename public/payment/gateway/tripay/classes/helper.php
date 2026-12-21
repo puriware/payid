@@ -17,6 +17,12 @@ class helper {
             : 'https://tripay.co.id/api-sandbox/transaction/create';
     }
 
+    public static function get_detail_api_url(string $environment): string {
+        return $environment === 'production'
+            ? 'https://tripay.co.id/api/transaction/detail'
+            : 'https://tripay.co.id/api-sandbox/transaction/detail';
+    }
+
     public static function create_transaction(
         string $component,
         string $paymentarea,
@@ -46,7 +52,7 @@ class helper {
             'amount' => $amount,
             'customer_name' => fullname($user),
             'customer_email' => $user->email,
-            'customer_phone' => $user->phone1 ?: '08000000000',
+            'customer_phone' => preg_replace('/[^0-9]/', '', (string)($user->phone1 ?: '')) ?: '08000000000',
             'order_items' => [[
                 'sku' => $component . '-' . $itemid,
                 'name' => \core_text::substr(strip_tags($description), 0, 100),
@@ -173,5 +179,121 @@ class helper {
         } finally {
             $lock->release();
         }
+    }
+
+    /**
+     * Actively query Tripay Transaction Detail API and sync payment & enrolment.
+     *
+     * @param string $merchantref
+     * @return array{synced: bool, status: string, message: string}
+     */
+    public static function check_and_sync_transaction(string $merchantref): array {
+        global $DB;
+
+        $lockfactory = \core\lock\lock_config::get_lock_factory('paygw_tripay');
+        $lock = $lockfactory->get_lock('tpy_' . sha1($merchantref), 15);
+        if (!$lock) {
+            return ['synced' => false, 'status' => 'busy', 'message' => 'Lock busy'];
+        }
+
+        try {
+            $tx = $DB->get_record('paygw_tripay', ['merchant_ref' => $merchantref]);
+            if (!$tx || empty($tx->reference)) {
+                return ['synced' => false, 'status' => 'not_found', 'message' => 'Transaction not found'];
+            }
+            if ((int)$tx->paymentid > 0 && $tx->status === 'paid') {
+                return ['synced' => true, 'status' => 'paid', 'message' => 'Already paid'];
+            }
+
+            $config = payment_helper::get_gateway_configuration($tx->component, $tx->paymentarea, (int)$tx->itemid, 'tripay');
+            $url = self::get_detail_api_url($config['environment'] ?? 'sandbox') . '?reference=' . rawurlencode($tx->reference);
+
+            $client = new http_client();
+            $response = $client->get($url, [
+                'headers' => [
+                    'Accept' => 'application/json',
+                    'Authorization' => 'Bearer ' . (string)($config['apikey'] ?? ''),
+                ],
+                'http_errors' => false,
+            ]);
+
+            $httpcode = $response->getStatusCode();
+            $body = json_decode((string)$response->getBody(), true);
+            $data = $body['data'] ?? null;
+            if ($httpcode < 200 || $httpcode >= 300 || !is_array($data)) {
+                return ['synced' => false, 'status' => $tx->status, 'message' => 'Tripay HTTP ' . $httpcode];
+            }
+
+            $status = strtoupper((string)($data['status'] ?? ''));
+            $tx->raw_notification = json_encode($data);
+            $tx->timemodified = time();
+
+            $amount = (float)($data['amount'] ?? ($data['amount_received'] ?? 0));
+            if ($status === 'PAID' && $amount >= (float)$tx->amount) {
+                if ((int)$tx->paymentid === 0) {
+                    $paymentid = payment_helper::save_payment(
+                        (int)$tx->accountid,
+                        $tx->component,
+                        $tx->paymentarea,
+                        (int)$tx->itemid,
+                        (int)$tx->userid,
+                        (float)$tx->amount,
+                        $tx->currency,
+                        'tripay'
+                    );
+                    $tx->paymentid = $paymentid;
+                    $tx->status = 'paid';
+                    $DB->update_record('paygw_tripay', $tx);
+                    payment_helper::deliver_order($tx->component, $tx->paymentarea, (int)$tx->itemid, $paymentid, (int)$tx->userid);
+                }
+                return ['synced' => true, 'status' => 'paid', 'message' => 'Payment confirmed via Tripay API'];
+            }
+
+            if (in_array($status, ['EXPIRED', 'FAILED'], true)) {
+                $mapped = strtolower($status);
+                $tx->status = $mapped;
+                $DB->update_record('paygw_tripay', $tx);
+                if ($tx->component === 'local_payid' && class_exists('\local_payid\order_manager')) {
+                    \local_payid\order_manager::update_status((int)$tx->itemid, $mapped, 'tripay');
+                }
+                return ['synced' => true, 'status' => $mapped, 'message' => 'Status updated: ' . $mapped];
+            }
+
+            $DB->update_record('paygw_tripay', $tx);
+            return ['synced' => false, 'status' => strtolower($status ?: $tx->status), 'message' => 'Still ' . ($status ?: 'UNPAID')];
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /**
+     * Sync latest Tripay transaction(s) for a Moodle component item.
+     *
+     * @param int $itemid
+     * @param string $component
+     * @param string $paymentarea
+     * @return array{synced: bool, status: string, message: string}
+     */
+    public static function sync_order_status(
+        int $itemid,
+        string $component = 'local_payid',
+        string $paymentarea = 'order'
+    ): array {
+        global $DB;
+        $txs = $DB->get_records('paygw_tripay', [
+            'component' => $component,
+            'paymentarea' => $paymentarea,
+            'itemid' => $itemid,
+        ], 'id DESC', '*', 0, 3);
+
+        $last = ['synced' => false, 'status' => 'pending', 'message' => 'No Tripay transaction found'];
+        foreach ($txs as $tx) {
+            $res = self::check_and_sync_transaction($tx->merchant_ref);
+            $last = $res;
+            if ($res['status'] === 'paid') {
+                return $res;
+            }
+        }
+        return $last;
     }
 }

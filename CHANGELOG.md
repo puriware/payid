@@ -4,6 +4,23 @@ Semua perubahan penting pada **PayID Commerce Suite for Moodle 5.3+** didokument
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan menggunakan [Semantic Versioning](https://semver.org/).
 
+## [1.0.3] - 2026-12-21
+
+### Added
+- **Active Status Verification (Pull API) untuk seluruh 5 Payment Gateway**:
+  - `paygw_midtrans`: `GET /v2/{order_id}/status`
+  - `paygw_xendit`: `GET /v2/invoices/{xendit_invoice_id}`
+  - `paygw_duitku`: `POST /webapi/api/merchant/transactionStatus`
+  - `paygw_tripay`: `GET /transaction/detail?reference={reference}`
+  - `paygw_doku`: `GET /orders/v1/status/{invoice_number}` dengan `build_get_signature()` khusus GET (tanpa `Digest`)
+- **Sinkronisasi Terpusat Multi-Gateway**: `order_manager::sync_order_payment_status()` memeriksa seluruh gateway yang memiliki transaksi untuk order tersebut (menangani perpindahan gateway, localhost, dan webhook terlambat) di `checkout.php` & `invoice.php`.
+- **Scheduled Task Rekonsiliasi**: `\local_payid\task\reconcile_waiting_orders` berjalan otomatis setiap 10 menit.
+
+### Fixed
+- **Bug `core/ajax` Promise**: Memperbaiki `Ajax.call([...])[0]` di seluruh 5 AMD JS gateway agar response AJAX ter-await dengan benar.
+- **Validasi Key vs Environment**: Menambahkan validasi prefix key Sandbox vs Production di `paygw_midtrans` (`SB-Mid-` vs `Mid-`) dan `paygw_xendit` (`xnd_development_` vs `xnd_production_`).
+- **Sanitasi Nomor HP & Cancel URL**: Membersihkan karakter non-digit pada nomor telepon user untuk `paygw_duitku`, `paygw_tripay`, dan `paygw_doku`, serta menambahkan `callback_url_cancel` pada `paygw_doku`.
+
 ## [1.0.2] - 2026-12-21
 
 ### Improved
