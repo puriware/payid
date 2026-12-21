@@ -154,6 +154,7 @@ jobs:
           fi
 
           PUBLISHED=0
+          SKIPPED_SAME=0
           UNREGISTERED=()
 
           for raw_comp in "${TARGETS[@]}"; do
@@ -171,10 +172,15 @@ jobs:
               -F "file=@${ZIP_FILE}" \
               -F "releaseNotes=${RELEASE_NOTES}")
 
-            echo "Response (${HTTP_CODE}): $(cat /tmp/mp_resp.json)"
+            RESP_BODY=$(cat /tmp/mp_resp.json)
+            echo "Response (${HTTP_CODE}): ${RESP_BODY}"
             if [[ "$HTTP_CODE" -eq 404 ]]; then
               echo "::warning::Plugin '${comp}' is not registered yet on https://marketplace.moodle.com/. Register it once via the Moodle Marketplace web UI (upload ${ZIP_FILE}), then future releases will auto-publish."
               UNREGISTERED+=("$comp")
+              continue
+            elif [[ "$HTTP_CODE" -eq 422 ]] && grep -qi "already a plugin version with this version number" /tmp/mp_resp.json; then
+              echo "::notice::Plugin '${comp}' already has this version number published on Moodle Marketplace. Bump \$plugin->version in version.php when releasing changes for ${comp}. Skipping."
+              SKIPPED_SAME=$((SKIPPED_SAME + 1))
               continue
             elif [[ "$HTTP_CODE" -lt 200 || "$HTTP_CODE" -ge 300 ]]; then
               echo "::error::Failed to publish ${comp} to Moodle Marketplace (HTTP ${HTTP_CODE})"
@@ -183,4 +189,4 @@ jobs:
             PUBLISHED=$((PUBLISHED + 1))
           done
 
-          echo "Moodle Marketplace summary: ${PUBLISHED} published, ${#UNREGISTERED[@]} not yet registered (${UNREGISTERED[*]:-none})."
+          echo "Moodle Marketplace summary: ${PUBLISHED} published, ${SKIPPED_SAME} unchanged (skipped), ${#UNREGISTERED[@]} not yet registered (${UNREGISTERED[*]:-none})."

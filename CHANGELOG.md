@@ -4,6 +4,14 @@ Semua perubahan penting pada **PayID Commerce Suite for Moodle 5.3+** didokument
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan menggunakan [Semantic Versioning](https://semver.org/).
 
+## [1.0.5] - 2026-12-22
+
+### Changed
+- **Rename `paygw_duitku` → `paygw_payidduitku`**: Menyesuaikan nama Frankenstyle agar unik di Moodle Marketplace.
+- **Single-Gateway Auto-Select**: Checkout otomatis langsung membuka gateway jika hanya 1 metode pembayaran yang aktif (`local_payid/direct_pay`).
+- **Anti-Repurchase Guard**: Mencegah pembelian ulang course/paket saat user masih memiliki akses aktif (menampilkan badge *Sudah Dimiliki* & tombol *Buka Kursus*).
+- **CI/CD Moodle Marketplace**: Menangani HTTP 422 (nomor versi sudah ada) secara *graceful* agar rilis multi-plugin tetap berjalan lancar, serta menyamakan seluruh `$plugin->version` ke `2026122200` (`1.0.5`).
+
 ## [1.0.3] - 2026-12-21
 
 ### Added
