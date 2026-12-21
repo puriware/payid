@@ -50,7 +50,7 @@ jobs:
 
       - name: Run quick PHP lint before packaging
         run: |
-          find public/enrol/payid public/local/payid public/payment/gateway/{midtrans,xendit,duitku,tripay,doku} \
+          find public/enrol/payid public/local/payid public/payment/gateway/{midtrans,xendit,payidduitku,tripay,doku} \
             -name "*.php" -print0 | xargs -0 -n1 php -l > /dev/null
 
       - name: Build Moodle-compliant Plugin ZIPs
@@ -63,7 +63,7 @@ jobs:
           (cd public/enrol && zip -rq "../../dist/enrol_payid-${VER}.zip" payid -x "*.DS_Store")
           (cd public/local && zip -rq "../../dist/local_payid-${VER}.zip" payid -x "*.DS_Store")
 
-          for gw in midtrans xendit duitku tripay doku; do
+          for gw in midtrans xendit payidduitku tripay doku; do
             (cd public/payment/gateway && zip -rq "../../../dist/paygw_${gw}-${VER}.zip" "${gw}" -x "*.DS_Store")
           done
 
@@ -74,7 +74,7 @@ jobs:
             public/local/payid \
             public/payment/gateway/midtrans \
             public/payment/gateway/xendit \
-            public/payment/gateway/duitku \
+            public/payment/gateway/payidduitku \
             public/payment/gateway/tripay \
             public/payment/gateway/doku \
             -x "*.DS_Store"
@@ -142,7 +142,7 @@ jobs:
             "local_payid"
             "paygw_midtrans"
             "paygw_xendit"
-            "paygw_duitku"
+            "paygw_payidduitku"
             "paygw_tripay"
             "paygw_doku"
           )

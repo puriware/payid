@@ -35,7 +35,7 @@
 /public/payment/gateway/*
 !/public/payment/gateway/midtrans/
 !/public/payment/gateway/xendit/
-!/public/payment/gateway/duitku/
+!/public/payment/gateway/payidduitku/
 !/public/payment/gateway/tripay/
 !/public/payment/gateway/doku/
 

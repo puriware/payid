@@ -34,7 +34,7 @@ jobs:
             "public/local/payid"
             "public/payment/gateway/midtrans"
             "public/payment/gateway/xendit"
-            "public/payment/gateway/duitku"
+            "public/payment/gateway/payidduitku"
             "public/payment/gateway/tripay"
             "public/payment/gateway/doku"
           )
@@ -47,7 +47,7 @@ jobs:
       - name: Validate XMLDB install.xml Schemas
         run: |
           php -r '
-          $files = glob("public/{local/payid,payment/gateway/{midtrans,xendit,duitku,tripay,doku}}/db/install.xml", GLOB_BRACE);
+          $files = glob("public/{local/payid,payment/gateway/{midtrans,xendit,payidduitku,tripay,doku}}/db/install.xml", GLOB_BRACE);
           if (count($files) !== 6) {
               fwrite(STDERR, "Expected 6 install.xml files, found " . count($files) . "\n");
               exit(1);
@@ -71,7 +71,7 @@ jobs:
               "local_payid" => "public/local/payid",
               "paygw_midtrans" => "public/payment/gateway/midtrans",
               "paygw_xendit" => "public/payment/gateway/xendit",
-              "paygw_duitku" => "public/payment/gateway/duitku",
+              "paygw_payidduitku" => "public/payment/gateway/payidduitku",
               "paygw_tripay" => "public/payment/gateway/tripay",
               "paygw_doku" => "public/payment/gateway/doku",
           ];
@@ -93,7 +93,7 @@ jobs:
 
       - name: Validate Compiled AMD JS Bundles
         run: |
-          for f in public/payment/gateway/{midtrans,xendit,duitku,tripay,doku}/amd/build/gateways_modal.min.js; do
+          for f in public/payment/gateway/{midtrans,xendit,payidduitku,tripay,doku}/amd/build/gateways_modal.min.js; do
             node --check "$f"
             echo "OK JS: $f"
           done

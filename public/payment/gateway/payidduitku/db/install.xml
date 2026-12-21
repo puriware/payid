@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<XMLDB PATH="payment/gateway/duitku/db" VERSION="20261221" COMMENT="XMLDB file for paygw_duitku"
+<XMLDB PATH="payment/gateway/payidduitku/db" VERSION="20261221" COMMENT="XMLDB file for paygw_payidduitku"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xsi:noNamespaceSchemaLocation="../../../../lib/xmldb/xmldb.xsd"
 >
   <TABLES>
-    <TABLE NAME="paygw_duitku" COMMENT="Stores Duitku POP transaction records">
+    <TABLE NAME="paygw_payidduitku" COMMENT="Stores Duitku POP transaction records">
       <FIELDS>
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="paymentid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>

@@ -69,7 +69,7 @@ Repositori ini menggunakan `.gitignore` berbasis *whitelist* sehingga hanya mela
         └── gateway/
             ├── midtrans/             # paygw_midtrans (Snap Popup/Redirect + SHA-512 Webhook)
             ├── xendit/               # paygw_xendit (XenInvoice v2 + x-callback-token Webhook)
-            ├── duitku/               # paygw_duitku (Duitku POP + SHA-256/MD5 Webhook)
+            ├── payidduitku/          # paygw_payidduitku (Duitku POP + SHA-256/MD5 Webhook)
             ├── tripay/               # paygw_tripay (Closed Payment + HMAC-SHA256 Webhook)
             └── doku/                 # paygw_doku (Jokul Checkout + HMAC-SHA256 Digest Webhook)
 ```
@@ -94,7 +94,7 @@ Unduh file `.zip` dari halaman **GitHub Releases** repositori ini, lalu unggah m
 3. Salah satu atau seluruh gateway pilihan:
    - `paygw_midtrans-<versi>.zip`
    - `paygw_xendit-<versi>.zip`
-   - `paygw_duitku-<versi>.zip`
+   - `paygw_payidduitku-<versi>.zip`
    - `paygw_tripay-<versi>.zip`
    - `paygw_doku-<versi>.zip`
 
@@ -126,7 +126,7 @@ Unduh file `.zip` dari halaman **GitHub Releases** repositori ini, lalu unggah m
 | :--- | :--- | :--- |
 | **Midtrans** | `https://<domain>/payment/gateway/midtrans/webhook.php` | SHA-512 `signature_key` + validasi `gross_amount` |
 | **Xendit** | `https://<domain>/payment/gateway/xendit/webhook.php` | `x-callback-token` + `xendit_invoice_id` + validasi `amount` |
-| **Duitku** | `https://<domain>/payment/gateway/duitku/webhook.php` | SHA-256 request & MD5 callback `signature` + validasi `amount` |
+| **Duitku** | `https://<domain>/payment/gateway/payidduitku/webhook.php` | SHA-256 request & MD5 callback `signature` + validasi `amount` |
 | **Tripay** | `https://<domain>/payment/gateway/tripay/webhook.php` | HMAC-SHA256 `X-Callback-Signature` + `X-Callback-Event` + validasi `amount` |
 | **DOKU Jokul** | `https://<domain>/payment/gateway/doku/webhook.php` | HMAC-SHA256 `Digest` & `Signature` + `Client-Id` + validasi `amount` |
 
@@ -160,10 +160,10 @@ Unduh file `.zip` dari halaman **GitHub Releases** repositori ini, lalu unggah m
    - **Enabled Payment Methods (Opsional)**: Contoh `QRIS,BCA,BNI,BRI,MANDIRI,BSI,OVO,DANA,SHOPEEPAY,CREDIT_CARD`.
    - **Invoice expiry duration (seconds)**: Default `86400` (24 jam).
 
-### 3. Konfigurasi Duitku (`paygw_duitku`)
+### 3. Konfigurasi Duitku (`paygw_payidduitku`)
 1. Login ke [Duitku Dashboard](https://passport.duitku.com/) (Sandbox/Production) → buka menu **Proyek**.
 2. Salin **Merchant Code** dan **API Key (Signature Key)**.
-3. Atur **Callback URL** proyek ke: `https://<domain>/payment/gateway/duitku/webhook.php`.
+3. Atur **Callback URL** proyek ke: `https://<domain>/payment/gateway/payidduitku/webhook.php`.
 4. Di Moodle (**Payment accounts → Duitku**), isi:
    - **Merchant Code** *(wajib)*, **API Key** *(wajib)*, **Environment** (`Sandbox`/`Production`).
    - **Default Payment Method Code (Opsional)**: Kosongkan agar siswa bebas memilih di halaman Duitku POP, atau isi kode spesifik (mis. `SP` untuk QRIS, `BC` BCA VA, `BR` BRI VA, `M2` Mandiri VA, `OV` OVO, `DA` DANA).
@@ -247,7 +247,7 @@ Berjalan otomatis di setiap `push` dan `pull_request` ke `main`:
 Berjalan otomatis saat Anda mem-push tag versi (contoh: `git tag v1.0.1 && git push origin v1.0.1`) atau dijalankan manual melalui tab **Actions → Run workflow**:
 1. **Build 8 File ZIP Rilis + `SHA256SUMS.txt` ke GitHub Releases**:
    - 7 ZIP individual yang langsung kompatibel dengan *Moodle Plugin Installer* & **Moodle Marketplace** (`marketplace.moodle.com`):
-     `enrol_payid-<ver>.zip`, `local_payid-<ver>.zip`, `paygw_midtrans-<ver>.zip`, `paygw_xendit-<ver>.zip`, `paygw_duitku-<ver>.zip`, `paygw_tripay-<ver>.zip`, `paygw_doku-<ver>.zip`.
+     `enrol_payid-<ver>.zip`, `local_payid-<ver>.zip`, `paygw_midtrans-<ver>.zip`, `paygw_xendit-<ver>.zip`, `paygw_payidduitku-<ver>.zip`, `paygw_tripay-<ver>.zip`, `paygw_doku-<ver>.zip`.
    - 1 ZIP bundle lengkap: `payid-commerce-suite-<ver>.zip`.
 2. **Publish Otomatis ke Moodle Marketplace (Moodle Plugin Store)**:
    - Menggunakan official **Moodle Marketplace REST API** (`POST https://marketplace.moodle.com/api/plugins/:frankenStyle/versions`) dengan *release notes* yang diekstrak otomatis dari `CHANGELOG.md`.

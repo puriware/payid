@@ -19,6 +19,6 @@ if (!is_array($data) || empty($data)) {
     exit;
 }
 
-$result = \paygw_duitku\helper::handle_webhook($data);
+$result = \paygw_payidduitku\helper::handle_webhook($data);
 http_response_code($result['httpcode']);
 echo $result['message'];

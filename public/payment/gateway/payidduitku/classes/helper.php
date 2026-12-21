@@ -1,5 +1,5 @@
 <?php
-namespace paygw_duitku;
+namespace paygw_payidduitku;
 
 use core\http_client;
 use core_payment\helper as payment_helper;
@@ -32,15 +32,15 @@ class helper {
     ): array {
         global $DB;
 
-        $config = payment_helper::get_gateway_configuration($component, $paymentarea, $itemid, 'duitku');
+        $config = payment_helper::get_gateway_configuration($component, $paymentarea, $itemid, 'payidduitku');
         $payable = payment_helper::get_payable($component, $paymentarea, $itemid);
-        $surcharge = payment_helper::get_gateway_surcharge('duitku');
+        $surcharge = payment_helper::get_gateway_surcharge('payidduitku');
         $amount = (int)round(payment_helper::get_rounded_cost($payable->get_amount(), $payable->get_currency(), $surcharge));
 
         $merchantcode = (string)($config['merchantcode'] ?? '');
         $apikey = (string)($config['apikey'] ?? '');
         $merchantorderid = 'DTK-' . $itemid . '-' . time() . '-' . substr(bin2hex(random_bytes(3)), 0, 6);
-        $callbackurl = (new \moodle_url('/payment/gateway/duitku/webhook.php'))->out(false);
+        $callbackurl = (new \moodle_url('/payment/gateway/payidduitku/webhook.php'))->out(false);
         $returnurl = payment_helper::get_success_url($component, $paymentarea, $itemid)->out(false);
         $timestamp = (string)round(microtime(true) * 1000);
         $signature = hash('sha256', $merchantcode . $timestamp . $apikey);
@@ -79,11 +79,11 @@ class helper {
         $body = json_decode((string)$response->getBody(), true);
         if ($statuscode < 200 || $statuscode >= 300 || empty($body['paymentUrl'])) {
             $err = $body['Message'] ?? ($body['statusMessage'] ?? ('HTTP ' . $statuscode));
-            throw new \moodle_exception('apierror', 'paygw_duitku', '', $err);
+            throw new \moodle_exception('apierror', 'paygw_payidduitku', '', $err);
         }
 
         $now = time();
-        $DB->insert_record('paygw_duitku', (object)[
+        $DB->insert_record('paygw_payidduitku', (object)[
             'paymentid' => 0,
             'accountid' => $payable->get_account_id(),
             'component' => $component,
@@ -101,7 +101,7 @@ class helper {
         ]);
 
         if ($component === 'local_payid' && class_exists('\local_payid\order_manager')) {
-            \local_payid\order_manager::update_status($itemid, 'waiting_payment', 'duitku');
+            \local_payid\order_manager::update_status($itemid, 'waiting_payment', 'payidduitku');
         }
 
         return [
@@ -129,19 +129,19 @@ class helper {
             return ['httpcode' => 400, 'message' => 'Missing merchantOrderId'];
         }
 
-        $lockfactory = \core\lock\lock_config::get_lock_factory('paygw_duitku');
+        $lockfactory = \core\lock\lock_config::get_lock_factory('paygw_payidduitku');
         $lock = $lockfactory->get_lock('dtk_' . sha1($merchantorderid), 15);
         if (!$lock) {
             return ['httpcode' => 503, 'message' => 'Busy'];
         }
 
         try {
-            $tx = $DB->get_record('paygw_duitku', ['merchant_order_id' => $merchantorderid]);
+            $tx = $DB->get_record('paygw_payidduitku', ['merchant_order_id' => $merchantorderid]);
             if (!$tx) {
                 return ['httpcode' => 404, 'message' => 'Transaction not found'];
             }
 
-            $config = payment_helper::get_gateway_configuration($tx->component, $tx->paymentarea, (int)$tx->itemid, 'duitku');
+            $config = payment_helper::get_gateway_configuration($tx->component, $tx->paymentarea, (int)$tx->itemid, 'payidduitku');
             if (!self::verify_callback_signature($data, (string)($config['merchantcode'] ?? ''), (string)($config['apikey'] ?? ''))) {
                 return ['httpcode' => 403, 'message' => 'Invalid signature'];
             }
@@ -164,20 +164,20 @@ class helper {
                         (int)$tx->userid,
                         (float)$tx->amount,
                         $tx->currency,
-                        'duitku'
+                        'payidduitku'
                     );
                     $tx->paymentid = $paymentid;
                     $tx->status = 'paid';
-                    $DB->update_record('paygw_duitku', $tx);
+                    $DB->update_record('paygw_payidduitku', $tx);
                     payment_helper::deliver_order($tx->component, $tx->paymentarea, (int)$tx->itemid, $paymentid, (int)$tx->userid);
                 }
                 return ['httpcode' => 200, 'message' => 'OK'];
             }
 
             $tx->status = 'failed';
-            $DB->update_record('paygw_duitku', $tx);
+            $DB->update_record('paygw_payidduitku', $tx);
             if ($tx->component === 'local_payid' && class_exists('\local_payid\order_manager')) {
-                \local_payid\order_manager::update_status((int)$tx->itemid, 'failed', 'duitku');
+                \local_payid\order_manager::update_status((int)$tx->itemid, 'failed', 'payidduitku');
             }
 
             return ['httpcode' => 200, 'message' => 'OK'];
@@ -195,14 +195,14 @@ class helper {
     public static function check_and_sync_transaction(string $merchantorderid): array {
         global $DB;
 
-        $lockfactory = \core\lock\lock_config::get_lock_factory('paygw_duitku');
+        $lockfactory = \core\lock\lock_config::get_lock_factory('paygw_payidduitku');
         $lock = $lockfactory->get_lock('dtk_' . sha1($merchantorderid), 15);
         if (!$lock) {
             return ['synced' => false, 'status' => 'busy', 'message' => 'Lock busy'];
         }
 
         try {
-            $tx = $DB->get_record('paygw_duitku', ['merchant_order_id' => $merchantorderid]);
+            $tx = $DB->get_record('paygw_payidduitku', ['merchant_order_id' => $merchantorderid]);
             if (!$tx) {
                 return ['synced' => false, 'status' => 'not_found', 'message' => 'Transaction not found'];
             }
@@ -210,7 +210,7 @@ class helper {
                 return ['synced' => true, 'status' => 'paid', 'message' => 'Already paid'];
             }
 
-            $config = payment_helper::get_gateway_configuration($tx->component, $tx->paymentarea, (int)$tx->itemid, 'duitku');
+            $config = payment_helper::get_gateway_configuration($tx->component, $tx->paymentarea, (int)$tx->itemid, 'payidduitku');
             $merchantcode = (string)($config['merchantcode'] ?? '');
             $apikey = (string)($config['apikey'] ?? '');
             $sig = md5($merchantcode . $merchantorderid . $apikey);
@@ -246,11 +246,11 @@ class helper {
                         (int)$tx->userid,
                         (float)$tx->amount,
                         $tx->currency,
-                        'duitku'
+                        'payidduitku'
                     );
                     $tx->paymentid = $paymentid;
                     $tx->status = 'paid';
-                    $DB->update_record('paygw_duitku', $tx);
+                    $DB->update_record('paygw_payidduitku', $tx);
                     payment_helper::deliver_order($tx->component, $tx->paymentarea, (int)$tx->itemid, $paymentid, (int)$tx->userid);
                 }
                 return ['synced' => true, 'status' => 'paid', 'message' => 'Payment confirmed via Duitku Status API'];
@@ -258,14 +258,14 @@ class helper {
 
             if ($statuscode === '02') {
                 $tx->status = 'failed';
-                $DB->update_record('paygw_duitku', $tx);
+                $DB->update_record('paygw_payidduitku', $tx);
                 if ($tx->component === 'local_payid' && class_exists('\local_payid\order_manager')) {
-                    \local_payid\order_manager::update_status((int)$tx->itemid, 'failed', 'duitku');
+                    \local_payid\order_manager::update_status((int)$tx->itemid, 'failed', 'payidduitku');
                 }
                 return ['synced' => true, 'status' => 'failed', 'message' => 'Transaction failed/cancelled'];
             }
 
-            $DB->update_record('paygw_duitku', $tx);
+            $DB->update_record('paygw_payidduitku', $tx);
             return ['synced' => false, 'status' => $tx->status, 'message' => 'Still pending (code ' . $statuscode . ')'];
         } finally {
             $lock->release();
@@ -286,7 +286,7 @@ class helper {
         string $paymentarea = 'order'
     ): array {
         global $DB;
-        $txs = $DB->get_records('paygw_duitku', [
+        $txs = $DB->get_records('paygw_payidduitku', [
             'component' => $component,
             'paymentarea' => $paymentarea,
             'itemid' => $itemid,

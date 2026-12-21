@@ -1,11 +1,11 @@
 <?php
-namespace paygw_duitku\external;
+namespace paygw_payidduitku\external;
 
 use core_external\external_api;
 use core_external\external_function_parameters;
 use core_external\external_single_structure;
 use core_external\external_value;
-use paygw_duitku\helper;
+use paygw_payidduitku\helper;
 
 defined('MOODLE_INTERNAL') || die();
 

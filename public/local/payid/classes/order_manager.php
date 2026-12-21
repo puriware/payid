@@ -337,7 +337,7 @@ class order_manager {
             return false;
         }
 
-        $gateways = ['midtrans', 'xendit', 'duitku', 'tripay', 'doku'];
+        $gateways = ['midtrans', 'xendit', 'payidduitku', 'tripay', 'doku'];
         // Prioritize the order's latest selected gateway first.
         if (!empty($order->gateway) && in_array($order->gateway, $gateways, true)) {
             $gateways = array_values(array_unique(array_merge([$order->gateway], $gateways)));
