@@ -94,6 +94,13 @@ if (isloggedin() && !isguestuser()) {
         get_string('myorders', 'local_payid'),
         ['class' => 'btn btn-outline-secondary btn-sm']
     );
+    if ($DB->record_exists('local_payid_affiliates', ['userid' => $USER->id, 'enabled' => 1])) {
+        echo html_writer::link(
+            new moodle_url('/local/payid/affiliate.php'),
+            get_string('affiliateportal', 'local_payid'),
+            ['class' => 'btn btn-outline-info btn-sm']
+        );
+    }
     echo html_writer::link(
         new moodle_url('/local/payid/cart.php'),
         get_string('cart', 'local_payid') . ' (' . $cartcount . ')',
@@ -123,107 +130,70 @@ if (empty($products)) {
         $durationlabel = catalog_manager::format_duration((int)$product->duration_value, (string)$product->duration_unit);
         $priceformatted = catalog_manager::format_idr((float)$product->price, $product->currency);
         $coursecount = count($product->courses);
+        $detailurl = (new moodle_url('/local/payid/product.php', ['id' => $product->id]))->out(false);
 
-        echo html_writer::start_div('col-md-6 col-lg-4');
-        $cardextra = ($product->type === 'bundle') ? ' payid-card-bundle' : ' payid-card-single';
-        echo html_writer::start_div('card h-100 shadow-sm payid-product-card overflow-hidden' . $cardextra);
-        $imgurl = catalog_manager::get_product_image_url((int)$product->id, $product->courses);
-        if ($imgurl) {
-            echo html_writer::empty_tag('img', [
-                'src' => $imgurl,
-                'alt' => format_string($product->name),
-                'class' => 'card-img-top',
-                'style' => 'height:170px;object-fit:cover;',
-            ]);
-        }
-        echo html_writer::start_div('card-body d-flex flex-column');
-
-        // Type, duration & discount badges.
-        $typebadge = $product->type === 'bundle'
-            ? html_writer::span(get_string('type_bundle', 'local_payid') . " ({$coursecount} " . get_string('courses') . ")", 'badge bg-info text-dark')
-            : html_writer::span(get_string('type_single', 'local_payid'), 'badge bg-secondary');
-        $durationbadge = html_writer::span(s($durationlabel), 'badge bg-light text-dark border');
         $savingsbadge = '';
+        $compareformatted = '';
         if (!empty($product->compare_price) && (float)$product->compare_price > (float)$product->price && (float)$product->compare_price > 0) {
+            $compareformatted = catalog_manager::format_idr((float)$product->compare_price, $product->currency);
             $pct = (int)round(((float)$product->compare_price - (float)$product->price) / (float)$product->compare_price * 100);
             if ($pct > 0) {
-                $savingsbadge = ' ' . html_writer::span(get_string('savepercent', 'local_payid', $pct), 'badge bg-danger');
+                $savingsbadge = get_string('savepercent', 'local_payid', $pct);
             }
         }
-        $ownedbadge = $owned
-            ? ' ' . html_writer::span(get_string('alreadyowned', 'local_payid'), 'badge bg-success')
-            : '';
-        echo html_writer::div($typebadge . ' ' . $durationbadge . $savingsbadge . $ownedbadge, 'mb-2 d-flex gap-1 flex-wrap');
 
-        // Product Title.
-        $detailurl = new moodle_url('/local/payid/product.php', ['id' => $product->id]);
-        echo html_writer::tag('h5', html_writer::link($detailurl, format_string($product->name), ['class' => 'text-decoration-none']), ['class' => 'card-title']);
-
-        // Description excerpt.
-        if (!empty($product->description)) {
-            $summary = shorten_text(strip_tags(format_text($product->description, $product->descriptionformat)), 140);
-            echo html_writer::tag('p', s($summary), ['class' => 'card-text text-muted small']);
-        }
-
-        // Included courses preview.
-        if (!empty($product->courses)) {
-            echo html_writer::start_tag('ul', ['class' => 'list-unstyled small mb-3']);
-            $shown = 0;
-            foreach ($product->courses as $c) {
-                if ($shown >= 4) {
-                    echo html_writer::tag('li', '<em>+' . ($coursecount - $shown) . ' ' . get_string('morecourses', 'local_payid') . '</em>');
-                    break;
-                }
-                echo html_writer::tag('li', '&#10003; ' . format_string($c->fullname));
-                $shown++;
+        $courselist = [];
+        $morecourseslabel = '';
+        $shown = 0;
+        foreach ($product->courses as $c) {
+            if ($shown >= 4) {
+                $morecourseslabel = '+' . ($coursecount - $shown) . ' ' . get_string('morecourses', 'local_payid');
+                break;
             }
-            echo html_writer::end_tag('ul');
+            $courselist[] = ['fullname' => format_string($c->fullname)];
+            $shown++;
         }
 
-        // Pricing & Action Buttons pinned at bottom.
-        echo html_writer::start_div('mt-auto pt-2 border-top');
-        $pricehtml = html_writer::tag('span', $priceformatted, ['class' => 'fs-5 fw-bold text-primary']);
-        if (!empty($product->compare_price) && (float)$product->compare_price > (float)$product->price) {
-            $pricehtml .= ' ' . html_writer::tag(
-                'del',
-                catalog_manager::format_idr((float)$product->compare_price, $product->currency),
-                ['class' => 'text-muted small']
-            );
-        }
-        echo html_writer::div($pricehtml, 'mb-2');
+        $firstcourse = reset($product->courses);
+        $openurl = (count($product->courses) === 1 && $firstcourse)
+            ? (new moodle_url('/course/view.php', ['id' => $firstcourse->id]))->out(false)
+            : (new moodle_url('/my/courses.php'))->out(false);
 
-        echo html_writer::start_div('d-flex gap-2 flex-wrap');
-        if ($owned) {
-            $firstcourse = reset($product->courses);
-            $openurl = (count($product->courses) === 1 && $firstcourse)
-                ? new moodle_url('/course/view.php', ['id' => $firstcourse->id])
-                : new moodle_url('/my/courses.php');
-            echo html_writer::link($openurl, get_string('opencourse', 'local_payid'), ['class' => 'btn btn-success btn-sm flex-grow-1']);
-        } else if ($soldout) {
-            echo html_writer::tag('button', get_string('soldout', 'local_payid'), ['class' => 'btn btn-secondary btn-sm flex-grow-1', 'disabled' => 'disabled']);
-        } else if (isloggedin() && !isguestuser()) {
-            $buynowurl = new moodle_url('/local/payid/cart.php', [
-                'action' => 'buynow',
-                'productid' => $product->id,
-                'sesskey' => sesskey(),
-            ]);
-            $addurl = new moodle_url('/local/payid/cart.php', [
-                'action' => 'add',
-                'productid' => $product->id,
-                'sesskey' => sesskey(),
-            ]);
-            echo html_writer::link($buynowurl, get_string('buynow', 'local_payid'), ['class' => 'btn btn-primary btn-sm flex-grow-1']);
-            echo html_writer::link($addurl, '+ ' . get_string('cartshort', 'local_payid'), ['class' => 'btn btn-outline-primary btn-sm', 'title' => get_string('addtocart', 'local_payid')]);
-        } else {
-            echo html_writer::link(new moodle_url(get_login_url()), get_string('logintobuy', 'local_payid'), ['class' => 'btn btn-primary btn-sm flex-grow-1']);
-        }
-        echo html_writer::link($detailurl, get_string('viewdetails', 'local_payid'), ['class' => 'btn btn-outline-secondary btn-sm']);
-        echo html_writer::end_div();
+        $cardctx = [
+            'cardextra' => ($product->type === 'bundle') ? 'payid-card-bundle' : 'payid-card-single',
+            'imgurl' => catalog_manager::get_product_image_url((int)$product->id, $product->courses),
+            'name' => format_string($product->name),
+            'detailurl' => $detailurl,
+            'typebadgeclass' => ($product->type === 'bundle') ? 'bg-info text-dark' : 'bg-secondary',
+            'typebadgelabel' => ($product->type === 'bundle')
+                ? get_string('type_bundle', 'local_payid') . " ({$coursecount} " . get_string('courses') . ")"
+                : get_string('type_single', 'local_payid'),
+            'durationlabel' => $durationlabel,
+            'savingsbadge' => $savingsbadge,
+            'owned' => $owned,
+            'ownedlabel' => get_string('alreadyowned', 'local_payid'),
+            'summary' => !empty($product->description) ? shorten_text(strip_tags(format_text($product->description, $product->descriptionformat)), 140) : '',
+            'hascourses' => !empty($courselist),
+            'courses' => $courselist,
+            'morecourseslabel' => $morecourseslabel,
+            'priceformatted' => $priceformatted,
+            'comparepriceformatted' => $compareformatted,
+            'openurl' => $openurl,
+            'opencourselabel' => get_string('opencourse', 'local_payid'),
+            'soldout' => $soldout,
+            'soldoutlabel' => get_string('soldout', 'local_payid'),
+            'canbuy' => (isloggedin() && !isguestuser()),
+            'buynowurl' => (new moodle_url('/local/payid/cart.php', ['action' => 'buynow', 'productid' => $product->id, 'sesskey' => sesskey()]))->out(false),
+            'buynowlabel' => get_string('buynow', 'local_payid'),
+            'addurl' => (new moodle_url('/local/payid/cart.php', ['action' => 'add', 'productid' => $product->id, 'sesskey' => sesskey()]))->out(false),
+            'addtocartlabel' => get_string('addtocart', 'local_payid'),
+            'cartshortlabel' => get_string('cartshort', 'local_payid'),
+            'loginurl' => (new moodle_url(get_login_url()))->out(false),
+            'logintobuylabel' => get_string('logintobuy', 'local_payid'),
+            'viewdetailslabel' => get_string('viewdetails', 'local_payid'),
+        ];
 
-        echo html_writer::end_div();
-        echo html_writer::end_div();
-        echo html_writer::end_div();
-        echo html_writer::end_div();
+        echo $OUTPUT->render_from_template('local_payid/product_card', $cardctx);
     }
     echo html_writer::end_div();
     echo html_writer::div($OUTPUT->paging_bar($totalproducts, $page, $perpage, $PAGE->url), 'mt-4');

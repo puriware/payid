@@ -180,7 +180,8 @@ class order_manager {
         int $productid,
         int $seats,
         string $buyercompany = '',
-        string $buyernpwp = ''
+        string $buyernpwp = '',
+        string $couponcode = ''
     ): \stdClass {
         global $DB;
 
@@ -194,7 +195,20 @@ class order_manager {
         }
 
         $subtotal = round((float)$product->price * $seats, 2);
-        $tax = catalog_manager::calculate_tax($subtotal);
+        $discount = 0.0;
+        $couponid = 0;
+        if (trim($couponcode) !== '') {
+            $virtualitem = clone $product;
+            $virtualitem->quantity = $seats;
+            $cres = coupon_manager::validate_and_calculate($couponcode, $userid, [$virtualitem], $subtotal);
+            if (!$cres['valid']) {
+                throw new \moodle_exception('invalidcoupon', 'local_payid', '', $cres['error']);
+            }
+            $discount = $cres['discount'];
+            $couponid = (int)$cres['coupon']->id;
+        }
+        $net = max(0.0, round($subtotal - $discount, 2));
+        $tax = catalog_manager::calculate_tax($net);
         $now = time();
         $expiryhours = max(1, (int)get_config('local_payid', 'orderexpiryhours') ?: 24);
 
@@ -204,12 +218,12 @@ class order_manager {
             'userid' => $userid,
             'accountid' => (int)$product->accountid,
             'subtotal' => $subtotal,
-            'discount_amount' => 0,
+            'discount_amount' => $discount,
             'tax_rate' => $tax['rate'],
             'tax_amount' => $tax['amount'],
             'total_amount' => $tax['total'],
             'currency' => $product->currency ?: 'IDR',
-            'couponid' => 0,
+            'couponid' => $couponid,
             'order_type' => 'corporate_seats',
             'seat_batch_id' => null,
             'buyer_company' => trim($buyercompany),

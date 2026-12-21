@@ -332,6 +332,25 @@ $string['pendingcommission'] = 'Pending Commission';
 $string['paidcommission'] = 'Paid Commission';
 $string['chart_monthlyrevenue'] = 'Monthly Paid Revenue (Last 6 Months)';
 $string['chart_gatewaybreakdown'] = 'Revenue by Payment Gateway';
+
+// v2.0.1 - v2.2.0 strings.
+$string['privacy:metadata:local_payid_affiliates'] = 'Stores registered affiliate partner profiles and payout details.';
+$string['privacy:metadata:local_payid_commissions'] = 'Stores affiliate commissions earned from referred orders.';
+$string['privacy:metadata:buyer_company'] = 'Optional B2B company name provided for invoicing.';
+$string['privacy:metadata:buyer_npwp'] = 'Optional Indonesian Tax ID (NPWP) provided for invoicing.';
+$string['privacy:metadata:referral_code'] = 'Unique referral code assigned to an affiliate partner.';
+$string['privacy:metadata:bank_info'] = 'Bank or payout account details for affiliate commission disbursement.';
+$string['privacy:metadata:affiliate_id'] = 'The ID of the affiliate partner.';
+$string['privacy:metadata:orderid'] = 'The ID of the associated order.';
+$string['privacy:metadata:commission_amount'] = 'The calculated commission amount.';
+$string['msg_corporate_paid_subject'] = 'Corporate seat vouchers ready for order {$a->ordernumber}';
+$string['msg_corporate_paid_body'] = "Thank you! Your corporate payment of {\$a->amount} for order {\$a->ordernumber} is confirmed.\n\n{\$a->seats} single-use enrolment voucher(s) have been generated and are ready to view or export as CSV on your invoice:\n{\$a->url}";
+$string['myactiveaccess'] = 'My Active Course Access';
+$string['orderhistory'] = 'Order History';
+$string['expiringindays'] = 'Expires in {$a} day(s)';
+$string['renewnow'] = 'Renew Now';
+$string['attach_pdf_invoice'] = 'Attach PDF invoice to confirmation email';
+$string['attach_pdf_invoice_desc'] = 'Automatically attach the generated A4 PDF invoice when sending payment confirmation emails.';
 $string['copycode'] = 'Copy';
 $string['copied'] = 'Copied!';
 $string['confirmdelete'] = 'Are you sure you want to delete this item?';

@@ -323,6 +323,25 @@ $string['pendingcommission'] = 'Komisi Tertunda';
 $string['paidcommission'] = 'Komisi Terbayar';
 $string['chart_monthlyrevenue'] = 'Pendapatan Lunas Bulanan (6 Bulan Terakhir)';
 $string['chart_gatewaybreakdown'] = 'Pendapatan per Payment Gateway';
+
+// v2.0.1 - v2.2.0 strings.
+$string['privacy:metadata:local_payid_affiliates'] = 'Menyimpan profil mitra afiliasi terdaftar dan informasi pencairan.';
+$string['privacy:metadata:local_payid_commissions'] = 'Menyimpan komisi afiliasi dari pesanan referral.';
+$string['privacy:metadata:buyer_company'] = 'Nama perusahaan/instansi B2B opsional pada invoice.';
+$string['privacy:metadata:buyer_npwp'] = 'Nomor NPWP opsional pada invoice.';
+$string['privacy:metadata:referral_code'] = 'Kode referral unik milik mitra afiliasi.';
+$string['privacy:metadata:bank_info'] = 'Informasi rekening pencairan komisi afiliasi.';
+$string['privacy:metadata:affiliate_id'] = 'ID mitra afiliasi.';
+$string['privacy:metadata:orderid'] = 'ID pesanan terkait.';
+$string['privacy:metadata:commission_amount'] = 'Nominal komisi yang dihitung.';
+$string['msg_corporate_paid_subject'] = 'Voucher kursi korporat siap untuk pesanan {$a->ordernumber}';
+$string['msg_corporate_paid_body'] = "Terima kasih! Pembayaran korporat sebesar {\$a->amount} untuk pesanan {\$a->ordernumber} telah dikonfirmasi.\n\nSebanyak {\$a->seats} kode voucher enrolment sekali pakai telah dibuat dan siap dilihat atau diunduh (CSV) di halaman invoice:\n{\$a->url}";
+$string['myactiveaccess'] = 'Akses Kursus Aktif Saya';
+$string['orderhistory'] = 'Riwayat Pesanan';
+$string['expiringindays'] = 'Berakhir dalam {$a} hari';
+$string['renewnow'] = 'Perpanjang Sekarang';
+$string['attach_pdf_invoice'] = 'Lampirkan invoice PDF pada email konfirmasi';
+$string['attach_pdf_invoice_desc'] = 'Otomatis melampirkan file invoice PDF A4 saat mengirim email konfirmasi pembayaran lunas.';
 $string['copycode'] = 'Salin';
 $string['copied'] = 'Tersalin!';
 $string['confirmdelete'] = 'Apakah Anda yakin ingin menghapus item ini?';

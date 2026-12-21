@@ -109,6 +109,12 @@ if ($hassiteconfig ||
             '10',
             PARAM_FLOAT
         ));
+        $settings->add(new admin_setting_configcheckbox(
+            'local_payid/attach_pdf_invoice',
+            get_string('attach_pdf_invoice', 'local_payid'),
+            get_string('attach_pdf_invoice_desc', 'local_payid'),
+            1
+        ));
     }
     $ADMIN->add('local_payid_cat', $settings);
 

@@ -93,7 +93,17 @@ jobs:
 
       - name: Validate Compiled AMD JS Bundles
         run: |
-          for f in public/payment/gateway/{midtrans,xendit,payidduitku,tripay,doku}/amd/build/gateways_modal.min.js; do
+          for f in public/local/payid/amd/build/*.min.js public/payment/gateway/{midtrans,xendit,payidduitku,tripay,doku}/amd/build/gateways_modal.min.js; do
             node --check "$f"
             echo "OK JS: $f"
           done
+
+      - name: Verify Moodle GPLv3 License Headers across all PHP files
+        run: |
+          MISSING=$(find public/enrol/payid public/local/payid public/payment/gateway/{midtrans,xendit,payidduitku,tripay,doku} -name "*.php" -exec grep -L "This file is part of Moodle" {} \;)
+          if [[ -n "$MISSING" ]]; then
+            echo "::error::Missing Moodle GPLv3 header in:"
+            echo "$MISSING"
+            exit 1
+          fi
+          echo "All PHP files include standard Moodle GPLv3 license header."

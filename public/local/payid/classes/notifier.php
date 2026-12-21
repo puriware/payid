@@ -59,21 +59,56 @@ class notifier {
      * @param array $courses
      */
     public static function send_payment_success(\stdClass $order, array $courses): void {
+        global $DB;
         $invoiceurl = (new \moodle_url('/local/payid/invoice.php', ['id' => $order->id]))->out(false);
-        $courselist = implode(', ', array_map(fn($c) => $c->fullname, $courses));
-        $a = (object)[
-            'ordernumber' => $order->order_number,
-            'amount' => catalog_manager::format_idr((float)$order->total_amount, $order->currency),
-            'courses' => $courselist,
-            'url' => $invoiceurl,
-        ];
-        self::send(
-            (int)$order->userid,
-            'payment_success',
-            get_string('msg_payment_success_subject', 'local_payid', $a),
-            get_string('msg_payment_success_body', 'local_payid', $a),
-            $invoiceurl
-        );
+        $amountstr = catalog_manager::format_idr((float)$order->total_amount, $order->currency);
+
+        if (($order->order_type ?? 'personal') === 'corporate_seats') {
+            $seatcount = !empty($order->seat_batch_id)
+                ? $DB->count_records('local_payid_vouchers', ['batch_id' => $order->seat_batch_id])
+                : 0;
+            $a = (object)[
+                'ordernumber' => $order->order_number,
+                'amount' => $amountstr,
+                'seats' => $seatcount,
+                'url' => $invoiceurl,
+            ];
+            $subject = get_string('msg_corporate_paid_subject', 'local_payid', $a);
+            $body = get_string('msg_corporate_paid_body', 'local_payid', $a);
+        } else {
+            $courselist = implode(', ', array_map(fn($c) => $c->fullname, $courses));
+            $a = (object)[
+                'ordernumber' => $order->order_number,
+                'amount' => $amountstr,
+                'courses' => $courselist,
+                'url' => $invoiceurl,
+            ];
+            $subject = get_string('msg_payment_success_subject', 'local_payid', $a);
+            $body = get_string('msg_payment_success_body', 'local_payid', $a);
+        }
+
+        self::send((int)$order->userid, 'payment_success', $subject, $body, $invoiceurl);
+
+        // Optional: also email downloadable PDF invoice as attachment.
+        if (!empty(get_config('local_payid', 'attach_pdf_invoice'))) {
+            $user = $DB->get_record('user', ['id' => $order->userid, 'deleted' => 0]);
+            if ($user) {
+                try {
+                    $pdfinfo = invoice_pdf_generator::save_temp_pdf($order);
+                    email_to_user(
+                        $user,
+                        \core_user::get_noreply_user(),
+                        $subject,
+                        $body,
+                        nl2br(s($body)),
+                        $pdfinfo['filepath'],
+                        $pdfinfo['filename']
+                    );
+                } catch (\Throwable $e) {
+                    debugging('local_payid PDF email attachment failed: ' . $e->getMessage(), DEBUG_DEVELOPER);
+                }
+            }
+        }
     }
 
     /**

@@ -106,4 +106,51 @@ final class commerce_core_test extends \advanced_testcase {
         $resmin = coupon_manager::validate_and_calculate('HEMAT20', (int)$user->id, [], 50000.0);
         $this->assertFalse($resmin['valid']);
     }
+
+    /**
+     * Test Indonesian PPN exclusive & inclusive tax math.
+     */
+    public function test_ppn_tax_calculation(): void {
+        $this->resetAfterTest(true);
+        set_config('tax_enabled', 1, 'local_payid');
+        set_config('tax_rate', '11', 'local_payid');
+        set_config('tax_inclusive', 0, 'local_payid');
+
+        $exc = catalog_manager::calculate_tax(100000.0);
+        $this->assertEquals(11000.0, $exc['amount']);
+        $this->assertEquals(111000.0, $exc['total']);
+
+        set_config('tax_inclusive', 1, 'local_payid');
+        $inc = catalog_manager::calculate_tax(111000.0);
+        $this->assertEquals(11000.0, $inc['amount']);
+        $this->assertEquals(111000.0, $inc['total']);
+    }
+
+    /**
+     * Test affiliate self-referral prevention and commission recording.
+     */
+    public function test_affiliate_self_referral_and_commission(): void {
+        global $DB, $SESSION;
+        $this->resetAfterTest(true);
+
+        $partner = $this->getDataGenerator()->create_user();
+        $buyer = $this->getDataGenerator()->create_user();
+        $now = time();
+
+        $affid = $DB->insert_record('local_payid_affiliates', (object)[
+            'userid' => $partner->id,
+            'code' => 'PARTNER10',
+            'commission_rate' => 10,
+            'bank_info' => 'BCA 123',
+            'enabled' => 1,
+            'timecreated' => $now,
+            'timemodified' => $now,
+        ]);
+
+        $SESSION->payid_ref_code = 'PARTNER10';
+        // Self-referral must return 0.
+        $this->assertEquals(0, affiliate_manager::resolve_affiliate_for_buyer((int)$partner->id));
+        // Legitimate buyer returns affiliate ID.
+        $this->assertEquals($affid, affiliate_manager::resolve_affiliate_for_buyer((int)$buyer->id));
+    }
 }

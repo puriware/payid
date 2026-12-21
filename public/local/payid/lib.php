@@ -79,6 +79,18 @@ function local_payid_extend_navigation(global_navigation $navigation): void {
         null,
         'local_payid_orders'
     );
+
+    global $DB;
+    if ($DB->get_manager()->table_exists('local_payid_affiliates') &&
+        $DB->record_exists('local_payid_affiliates', ['userid' => $USER->id, 'enabled' => 1])) {
+        $root->add(
+            get_string('affiliateportal', 'local_payid'),
+            new moodle_url('/local/payid/affiliate.php'),
+            navigation_node::TYPE_CUSTOM,
+            null,
+            'local_payid_affiliate'
+        );
+    }
 }
 
 /**

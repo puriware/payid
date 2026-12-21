@@ -49,6 +49,26 @@ $PAGE->navbar->add(get_string('cart', 'local_payid'));
 
 if ($action === 'buynow' && $productid > 0 && confirm_sesskey()) {
     try {
+        // Deduplicate: reuse recent unpaid pending order for this exact single product (within 1 hour).
+        $cutoff = time() - HOURSECS;
+        $existingorder = $DB->get_record_sql(
+            "SELECT o.id
+               FROM {local_payid_orders} o
+               JOIN {local_payid_order_items} oi ON oi.orderid = o.id
+              WHERE o.userid = :userid
+                AND o.status = 'pending'
+                AND o.order_type = 'personal'
+                AND o.timecreated >= :cutoff
+                AND oi.productid = :productid
+                AND (SELECT COUNT(oi2.id) FROM {local_payid_order_items} oi2 WHERE oi2.orderid = o.id) = 1
+           ORDER BY o.id DESC",
+            ['userid' => $USER->id, 'cutoff' => $cutoff, 'productid' => $productid],
+            IGNORE_MULTIPLE
+        );
+        if ($existingorder) {
+            redirect(new moodle_url('/local/payid/checkout.php', ['orderid' => $existingorder->id]));
+        }
+
         cart_manager::add_item((int)$USER->id, $productid);
         $order = order_manager::create_order_from_cart((int)$USER->id, '');
         if ($order->status === 'paid') {
@@ -88,8 +108,9 @@ if ($action === 'buyseats' && $productid > 0 && confirm_sesskey()) {
     $seats = optional_param('seats', 2, PARAM_INT);
     $bcompany = optional_param('buyer_company', '', PARAM_TEXT);
     $bnpwp = optional_param('buyer_npwp', '', PARAM_TEXT);
+    $seatcoupon = optional_param('coupon', '', PARAM_ALPHANUMEXT);
     try {
-        $order = order_manager::create_corporate_seats_order((int)$USER->id, $productid, $seats, $bcompany, $bnpwp);
+        $order = order_manager::create_corporate_seats_order((int)$USER->id, $productid, $seats, $bcompany, $bnpwp, $seatcoupon);
         if ($order->status === 'paid') {
             redirect(new moodle_url('/local/payid/invoice.php', ['id' => $order->id, 'paid' => 1]));
         }

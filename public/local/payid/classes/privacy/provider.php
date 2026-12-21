@@ -55,9 +55,26 @@ class provider implements
             'userid' => 'privacy:metadata:userid',
             'order_number' => 'privacy:metadata:order_number',
             'total_amount' => 'privacy:metadata:total_amount',
+            'buyer_company' => 'privacy:metadata:buyer_company',
+            'buyer_npwp' => 'privacy:metadata:buyer_npwp',
             'status' => 'privacy:metadata:status',
             'timecreated' => 'privacy:metadata:timecreated',
         ], 'privacy:metadata:local_payid_orders');
+
+        $collection->add_database_table('local_payid_affiliates', [
+            'userid' => 'privacy:metadata:userid',
+            'code' => 'privacy:metadata:referral_code',
+            'bank_info' => 'privacy:metadata:bank_info',
+            'timecreated' => 'privacy:metadata:timecreated',
+        ], 'privacy:metadata:local_payid_affiliates');
+
+        $collection->add_database_table('local_payid_commissions', [
+            'affiliate_id' => 'privacy:metadata:affiliate_id',
+            'orderid' => 'privacy:metadata:orderid',
+            'commission_amount' => 'privacy:metadata:commission_amount',
+            'status' => 'privacy:metadata:status',
+            'timecreated' => 'privacy:metadata:timecreated',
+        ], 'privacy:metadata:local_payid_commissions');
 
         $collection->add_database_table('local_payid_voucher_uses', [
             'userid' => 'privacy:metadata:userid',
@@ -107,6 +124,15 @@ class provider implements
             \core_privacy\local\request\writer::with_context($context)
                 ->export_data([get_string('pluginname', 'local_payid'), 'vouchers'], (object)['vouchers' => array_values($vouchers)]);
         }
+        $affiliate = $DB->get_record('local_payid_affiliates', ['userid' => $userid]);
+        if ($affiliate) {
+            $commissions = $DB->get_records('local_payid_commissions', ['affiliate_id' => $affiliate->id]);
+            \core_privacy\local\request\writer::with_context($context)
+                ->export_data([get_string('pluginname', 'local_payid'), 'affiliate'], (object)[
+                    'profile' => $affiliate,
+                    'commissions' => array_values($commissions),
+                ]);
+        }
     }
 
     /**
@@ -142,6 +168,7 @@ class provider implements
         }
         $userlist->add_from_sql('userid', 'SELECT DISTINCT userid FROM {local_payid_orders}', []);
         $userlist->add_from_sql('userid', 'SELECT DISTINCT userid FROM {local_payid_voucher_uses}', []);
+        $userlist->add_from_sql('userid', 'SELECT DISTINCT userid FROM {local_payid_affiliates}', []);
     }
 
     /**

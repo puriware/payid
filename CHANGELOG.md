@@ -4,6 +4,20 @@ Semua perubahan penting pada **PayID Commerce Suite for Moodle 5.3+** didokument
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan menggunakan [Semantic Versioning](https://semver.org/).
 
+## [2.2.0] - 2026-12-22
+
+### Added & Improved
+- **Privacy API Lengkap (`local_payid`)**: Menambahkan metadata & ekspor data pribadi untuk tabel `local_payid_affiliates`, `local_payid_commissions`, serta kolom `buyer_company` dan `buyer_npwp` pada `local_payid_orders`.
+- **Standardisasi Header GPLv3 & CI Check**: Menambahkan header lisensi GPLv3 Moodle standar ke seluruh 38 file PHP `paygw_*` dan menambahkan pengecekan otomatis di `payid-ci.yml`.
+- **Unit Tests Lengkap**: Menambahkan `enrol_payid/tests/enrol_stacking_test.php`, `paygw_xendit/tests/webhook_test.php`, `paygw_tripay/tests/signature_test.php`, serta pengujian PPN (eksklusif/inklusif) dan anti self-referral afiliasi di `commerce_core_test.php`.
+- **Mustache Template Katalog**: Memisahkan tampilan kartu produk ke `templates/product_card.mustache` agar mudah di-override oleh tema Moodle.
+- **Panel Akses Kursus Aktif & Perpanjang 1-Klik**: Menampilkan daftar kursus `enrol_payid`, sisa masa aktif, dan tombol **Perpanjang Sekarang** di `orders.php`.
+- **Deduplikasi Order "Beli Langsung"**: Mencegah duplikasi order `pending` bila user menekan *Beli Langsung* berulang kali dalam 1 jam untuk produk yang sama.
+- **Navigasi Portal Afiliasi**: Menampilkan tombol & menu *Portal Mitra Afiliasi* otomatis di katalog dan navigasi bagi mitra terdaftar.
+- **Email Kursi Korporat & Lampiran PDF Invoice**: Pesan konfirmasi khusus untuk order `corporate_seats` + opsi otomatis melampirkan file invoice PDF (`invoice_pdf_generator`, setting `attach_pdf_invoice`).
+- **Kupon pada Pembelian Kursi Korporat**: Mendukung penerapan kode kupon diskon saat pembelian kursi massal (korporat/tim).
+- Menyelaraskan seluruh 7 plugin ke versi `2026122202` (`2.2.0`).
+
 ## [2.0.0] - 2026-12-22
 
 ### Added — Enterprise & Growth (Phase 3)

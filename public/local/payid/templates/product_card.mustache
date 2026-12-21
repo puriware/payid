@@ -1,0 +1,82 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+}}
+{{!
+    @template local_payid/product_card
+
+    Renders a single course or course package card in the PayID storefront catalog.
+    Theme-overridable Mustache template.
+}}
+<div class="col-md-6 col-lg-4">
+    <div class="card h-100 shadow-sm payid-product-card overflow-hidden {{cardextra}}">
+        {{#imgurl}}
+            <img src="{{imgurl}}" alt="{{name}}" class="card-img-top" style="height:170px;object-fit:cover;">
+        {{/imgurl}}
+        <div class="card-body d-flex flex-column">
+            <div class="mb-2 d-flex gap-1 flex-wrap">
+                <span class="badge {{typebadgeclass}}">{{typebadgelabel}}</span>
+                <span class="badge bg-light text-dark border">{{durationlabel}}</span>
+                {{#savingsbadge}}
+                    <span class="badge bg-danger">{{savingsbadge}}</span>
+                {{/savingsbadge}}
+                {{#owned}}
+                    <span class="badge bg-success">{{ownedlabel}}</span>
+                {{/owned}}
+            </div>
+
+            <h5 class="card-title">
+                <a href="{{detailurl}}" class="text-decoration-none">{{name}}</a>
+            </h5>
+
+            {{#summary}}
+                <p class="card-text text-muted small">{{summary}}</p>
+            {{/summary}}
+
+            {{#hascourses}}
+                <ul class="list-unstyled small mb-3">
+                    {{#courses}}
+                        <li>&#10003; {{fullname}}</li>
+                    {{/courses}}
+                    {{#morecourseslabel}}
+                        <li><em>{{morecourseslabel}}</em></li>
+                    {{/morecourseslabel}}
+                </ul>
+            {{/hascourses}}
+
+            <div class="mt-auto pt-2 border-top">
+                <div class="mb-2">
+                    <span class="fs-5 fw-bold text-primary">{{priceformatted}}</span>
+                    {{#comparepriceformatted}}
+                        <del class="text-muted small ms-1">{{comparepriceformatted}}</del>
+                    {{/comparepriceformatted}}
+                </div>
+
+                <div class="d-flex gap-2 flex-wrap">
+                    {{#owned}}
+                        <a href="{{openurl}}" class="btn btn-success btn-sm flex-grow-1">{{opencourselabel}}</a>
+                    {{/owned}}
+                    {{^owned}}
+                        {{#soldout}}
+                            <button class="btn btn-secondary btn-sm flex-grow-1" disabled="disabled">{{soldoutlabel}}</button>
+                        {{/soldout}}
+                        {{^soldout}}
+                            {{#canbuy}}
+                                <a href="{{buynowurl}}" class="btn btn-primary btn-sm flex-grow-1">{{buynowlabel}}</a>
+                                <a href="{{addurl}}" class="btn btn-outline-primary btn-sm" title="{{addtocartlabel}}">+ {{cartshortlabel}}</a>
+                            {{/canbuy}}
+                            {{^canbuy}}
+                                <a href="{{loginurl}}" class="btn btn-primary btn-sm flex-grow-1">{{logintobuylabel}}</a>
+                            {{/canbuy}}
+                        {{/soldout}}
+                    {{/owned}}
+                    <a href="{{detailurl}}" class="btn btn-outline-secondary btn-sm">{{viewdetailslabel}}</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

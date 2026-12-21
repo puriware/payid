@@ -145,6 +145,7 @@ if ($owned) {
     echo html_writer::div('<label class="form-label small mb-1">' . get_string('seatcount', 'local_payid') . '</label><input type="number" name="seats" min="2" max="500" value="5" class="form-control form-control-sm" required>', 'mb-2');
     echo html_writer::div('<input type="text" name="buyer_company" class="form-control form-control-sm" placeholder="' . s(get_string('buyercompanyplaceholder', 'local_payid')) . '">', 'mb-2');
     echo html_writer::div('<input type="text" name="buyer_npwp" class="form-control form-control-sm" placeholder="' . s(get_string('buyernpwpplaceholder', 'local_payid')) . '">', 'mb-2');
+    echo html_writer::div('<input type="text" name="coupon" class="form-control form-control-sm text-uppercase" placeholder="' . s(get_string('couponplaceholder', 'local_payid')) . '">', 'mb-2');
     echo html_writer::tag('button', get_string('buybulkseats', 'local_payid'), ['type' => 'submit', 'class' => 'btn btn-dark btn-sm w-100']);
     echo html_writer::end_tag('form');
 } else {

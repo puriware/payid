@@ -52,6 +52,61 @@ $PAGE->navbar->add(get_string('myorders', 'local_payid'));
 
 echo $OUTPUT->header();
 
+// My Active Course Access & Expiry Panel (enrol_payid courses).
+$enrolsql = "SELECT ue.id, ue.status, ue.timestart, ue.timeend, c.id AS courseid, c.fullname
+               FROM {user_enrolments} ue
+               JOIN {enrol} e ON e.id = ue.enrolid
+               JOIN {course} c ON c.id = e.courseid
+              WHERE e.enrol = 'payid' AND ue.userid = :userid
+           ORDER BY ue.timeend ASC, c.fullname ASC";
+$myenrols = $DB->get_records_sql($enrolsql, ['userid' => $USER->id]);
+if (!empty($myenrols)) {
+    $now = time();
+    $windowsecs = max(0, (int)get_config('local_payid', 'renewalwindowdays')) * DAYSECS;
+    echo html_writer::tag('h4', get_string('myactiveaccess', 'local_payid'), ['class' => 'mb-3']);
+    $atable = new html_table();
+    $atable->attributes['class'] = 'table table-bordered table-sm align-middle mb-4';
+    $atable->head = [
+        get_string('course'),
+        get_string('validuntil', 'local_payid'),
+        get_string('status'),
+        get_string('actions'),
+    ];
+    foreach ($myenrols as $en) {
+        $isexpired = ((int)$en->status !== ENROL_USER_ACTIVE) || ((int)$en->timeend > 0 && (int)$en->timeend <= $now);
+        $expiringsoon = !$isexpired && (int)$en->timeend > 0 && ((int)$en->timeend - $now) <= $windowsecs;
+        $expirytext = ((int)$en->timeend === 0)
+            ? get_string('duration_lifetime', 'local_payid')
+            : userdate($en->timeend);
+        if ($isexpired) {
+            $statusbadge = html_writer::span(get_string('status_expired', 'local_payid'), 'badge bg-danger');
+        } else if ($expiringsoon) {
+            $daysleft = max(1, (int)ceil(((int)$en->timeend - $now) / DAYSECS));
+            $statusbadge = html_writer::span(get_string('expiringindays', 'local_payid', $daysleft), 'badge bg-warning text-dark');
+        } else {
+            $statusbadge = html_writer::span(get_string('prodstatus_active', 'local_payid'), 'badge bg-success');
+        }
+
+        $acthtml = html_writer::link(new moodle_url('/course/view.php', ['id' => $en->courseid]), get_string('opencourse', 'local_payid'), ['class' => 'btn btn-outline-primary btn-sm me-1']);
+        if ($isexpired || $expiringsoon) {
+            $prods = catalog_manager::get_active_products_for_course((int)$en->courseid);
+            if (!empty($prods)) {
+                $firstp = reset($prods);
+                $renewurl = new moodle_url('/local/payid/cart.php', ['action' => 'buynow', 'productid' => $firstp->id, 'sesskey' => sesskey()]);
+                $acthtml .= html_writer::link($renewurl, get_string('renewnow', 'local_payid'), ['class' => 'btn btn-warning btn-sm']);
+            }
+        }
+        $atable->data[] = [
+            format_string($en->fullname),
+            $expirytext,
+            $statusbadge,
+            $acthtml,
+        ];
+    }
+    echo html_writer::table($atable);
+}
+
+echo html_writer::tag('h4', get_string('orderhistory', 'local_payid'), ['class' => 'mb-3']);
 $orders = $DB->get_records('local_payid_orders', ['userid' => $USER->id], 'timecreated DESC');
 
 if (empty($orders)) {
