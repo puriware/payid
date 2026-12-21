@@ -1,0 +1,99 @@
+name: PayID CI (Lint, XMLDB & Bilingual Parity)
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  validate:
+    name: Validate PHP, XMLDB, AMD JS & EN/ID Strings
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          tools: none
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: PHP Syntax Lint (all 7 plugins)
+        run: |
+          set -e
+          PLUGINS=(
+            "public/enrol/payid"
+            "public/local/payid"
+            "public/payment/gateway/midtrans"
+            "public/payment/gateway/xendit"
+            "public/payment/gateway/duitku"
+            "public/payment/gateway/tripay"
+            "public/payment/gateway/doku"
+          )
+          for dir in "${PLUGINS[@]}"; do
+            echo "Linting $dir..."
+            find "$dir" -name "*.php" -print0 | xargs -0 -n1 php -l > /dev/null
+          done
+          echo "All PHP files passed syntax check."
+
+      - name: Validate XMLDB install.xml Schemas
+        run: |
+          php -r '
+          $files = glob("public/{local/payid,payment/gateway/{midtrans,xendit,duitku,tripay,doku}}/db/install.xml", GLOB_BRACE);
+          if (count($files) !== 6) {
+              fwrite(STDERR, "Expected 6 install.xml files, found " . count($files) . "\n");
+              exit(1);
+          }
+          foreach ($files as $f) {
+              $dom = new DOMDocument();
+              if (!$dom->load($f)) {
+                  fwrite(STDERR, "Invalid XML: $f\n");
+                  exit(1);
+              }
+              echo "OK XML: $f\n";
+          }
+          '
+
+      - name: Verify EN / ID Language Pack Key Parity
+        run: |
+          php -r '
+          define("MOODLE_INTERNAL", true);
+          $plugins = [
+              "enrol_payid" => "public/enrol/payid",
+              "local_payid" => "public/local/payid",
+              "paygw_midtrans" => "public/payment/gateway/midtrans",
+              "paygw_xendit" => "public/payment/gateway/xendit",
+              "paygw_duitku" => "public/payment/gateway/duitku",
+              "paygw_tripay" => "public/payment/gateway/tripay",
+              "paygw_doku" => "public/payment/gateway/doku",
+          ];
+          $ok = true;
+          foreach ($plugins as $comp => $dir) {
+              $string = []; include "$dir/lang/en/$comp.php"; $en = $string;
+              $string = []; include "$dir/lang/id/$comp.php"; $id = $string;
+              $missId = array_diff_key($en, $id);
+              $missEn = array_diff_key($id, $en);
+              if ($missId || $missEn) {
+                  $ok = false;
+                  fwrite(STDERR, "MISMATCH $comp: missing_in_id=" . implode(",", array_keys($missId)) . " missing_in_en=" . implode(",", array_keys($missEn)) . "\n");
+              } else {
+                  echo "OK $comp: " . count($en) . " EN keys == " . count($id) . " ID keys\n";
+              }
+          }
+          exit($ok ? 0 : 1);
+          '
+
+      - name: Validate Compiled AMD JS Bundles
+        run: |
+          for f in public/payment/gateway/{midtrans,xendit,duitku,tripay,doku}/amd/build/gateways_modal.min.js; do
+            node --check "$f"
+            echo "OK JS: $f"
+          done

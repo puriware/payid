@@ -1,51 +1,77 @@
 # PayID Commerce Suite for Moodle 5.3+
 
-Suite plugin modular dan native untuk **Moodle 5.3+** yang menjembatani LMS Moodle dengan **5 Payment Gateway Indonesia** (Midtrans, Xendit, Duitku, Tripay, dan DOKU Jokul), dilengkapi katalog kursus & paket kursus (bundle) berdurasi, shopping cart, kupon diskon, generator voucher enrolment, invoice, laporan penjualan, serta dukungan penuh dwibahasa (**English** & **Bahasa Indonesia**).
+[![PayID CI](https://img.shields.io/badge/Moodle-5.3%2B-f98012?logo=moodle&logoColor=white)](https://moodle.org)
+[![PHP](https://img.shields.io/badge/PHP-%3E%3D8.3-777BB4?logo=php&logoColor=white)](https://php.net)
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
+[![Languages](https://img.shields.io/badge/Languages-EN%20%7C%20ID-success)]()
+
+Suite **7 plugin modular dan native untuk Moodle 5.3+** yang menjembatani LMS Moodle dengan **5 Payment Gateway Indonesia** (**Midtrans, Xendit, Duitku, Tripay, dan DOKU Jokul**). Dilengkapi katalog kursus satuan & paket kursus (*bundle*) berdurasi, **Shopping Cart**, **Kupon Diskon**, **Generator Voucher Enrolment Admin & Redeem Siswa**, **Invoice Cetak**, **Dashboard Laporan Admin**, serta dukungan dwibahasa penuh (**English** & **Bahasa Indonesia**).
+
+---
+
+## Daftar Isi
+
+1. [Fitur Utama](#fitur-utama)
+2. [Arsitektur & Struktur Plugin](#arsitektur--struktur-plugin)
+3. [Persyaratan Sistem](#persyaratan-sistem)
+4. [Cara Instalasi](#cara-instalasi)
+5. [Konfigurasi 5 Payment Gateway Indonesia](#konfigurasi-5-payment-gateway-indonesia)
+6. [Panduan Admin & Alur Siswa](#panduan-admin--alur-siswa)
+7. [Keamanan, Capabilities & Scheduled Tasks](#keamanan-capabilities--scheduled-tasks)
+8. [CI/CD GitHub Actions (Build ZIP, Release & Deploy)](#cicd-github-actions-build-zip-release--deploy)
+9. [Troubleshooting](#troubleshooting)
+10. [Lisensi](#lisensi)
 
 ---
 
 ## Fitur Utama
 
-- **Single Course & Paket Kursus (Bundle) Berdurasi** (`local_payid`):
-  - Admin menetapkan harga (IDR), harga promo/coret, durasi akses (`hari`, `minggu`, `bulan`, `tahun`, atau `selamanya`), kuota penjualan, dan periode penjualan.
-  - 1 produk dapat berisi 1 course (*Single Course*) atau banyak course (*Course Package/Bundle*).
-- **Shopping Cart & Kupon Diskon**:
-  - Pengguna dapat menambahkan beberapa course/paket ke keranjang belanja, menerapkan kode kupon diskon (persentase atau nominal IDR, batas minimal belanja, cap diskon, batas kuota global & per user), lalu checkout dalam 1 transaksi.
-- **Timed Enrolment, Extend/Stacking Renewal & Suspend Otomatis** (`enrol_payid`):
-  - Pembelian ulang sebelum masa aktif habis otomatis **menambahkan durasi (extend/stacking)** di atas tanggal kedaluwarsa saat ini.
-  - Saat masa aktif berakhir, siswa otomatis di-**Suspend** (nilai & progres tetap tersimpan) sehingga dapat langsung melanjutkan belajar jika memperpanjang.
-  - Pengingat kedaluwarsa otomatis via Moodle Messaging API (default H-7, H-3, H-1).
-- **Generator Voucher Admin & Enrol dengan Voucher**:
-  - Admin dapat men-generate voucher enrolment secara satuan maupun **bulk batch** (1–1000 kode sekaligus) dengan prefiks kustom, target produk/paket atau course langsung, durasi kustom, batas pemakaian, tanggal berlaku, dan **Export CSV**.
-  - Siswa dapat menukar voucher melalui halaman khusus (`/local/payid/redeem.php`) maupun langsung di halaman enrolment course.
-- **5 Payment Gateway Indonesia Native (`paygw_*`)**:
-  - Terintegrasi resmi ke subsistem `core_payment` Moodle dengan dukungan mata uang **`IDR`**, verifikasi signature kriptografis webhook, Moodle Lock API, dan idempotency.
-- **Dwibahasa (Bilingual)**:
-  - Seluruh 7 plugin menyediakan paket bahasa **English (`en`)** dan **Bahasa Indonesia (`id`)** secara lengkap.
+### E-Commerce & Paket Kursus (`local_payid`)
+- **Kursus Satuan & Paket Multi-Course (Bundle)**: Admin dapat mengelompokkan 1 atau banyak course dalam satu produk, menetapkan harga IDR, harga coret (*compare price*) dengan badge persentase hemat otomatis, kuota penjualan, dan jadwal periode promo.
+- **Durasi Akses Fleksibel**: Mendukung durasi berbasis `hari`, `minggu`, `bulan`, `tahun`, maupun `selamanya (lifetime)`.
+- **Shopping Cart & Quick Buy**: Pengguna dapat mengumpulkan beberapa kursus/paket di keranjang belanja persisten atau langsung klik **Beli Langsung** untuk checkout instan.
+- **Kupon Diskon Keranjang**: Mendukung potongan persentase (`%`) atau nominal tetap (`IDR`), minimal belanja, batas maksimal potongan (*cap*), kuota global & per user, pembatasan ke produk tertentu, serta periode berlaku.
+- **Generator Voucher Enrolment (Admin) & Redeem (Siswa)**:
+  - Admin dapat men-generate kode voucher secara satuan atau **bulk batch (1–1000 kode)** dengan prefiks kustom, target produk/paket atau course langsung, durasi kustom, batas pemakaian, tanggal berlaku, tombol **Salin (Copy)** satu-klik, dan **Ekspor CSV**.
+  - Siswa dapat menukarkan voucher melalui halaman `/local/payid/redeem.php` atau langsung dari kotak voucher di halaman enrolment course.
+- **Invoice, Dashboard & Laporan**: Nomor invoice sekuensial otomatis (`INV-YYYYMM-XXXXX`), halaman cetak invoice, dashboard KPI admin, aksi manual *Mark Paid* & *Revoke/Refund*, paginasi, serta ekspor CSV yang aman dari *formula injection*.
+- **Navigasi Native Boost 5.3**: Menggunakan Moodle Hook API (`\core\hook\navigation\primary_extend`) sehingga menu **Katalog Kursus** muncul otomatis di navbar utama Boost.
+
+### Timed Enrolment (`enrol_payid`)
+- **Extend / Stacking Renewal**: Pembelian ulang atau penukaran voucher sebelum masa aktif berakhir otomatis **menambahkan durasi baru di atas tanggal kedaluwarsa saat ini** (`max(timeend, now) + duration`) dan mengaktifkan kembali akun yang sempat *suspended*.
+- **Auto-Suspend Saat Kedaluwarsa**: Default aksi kedaluwarsa adalah **Suspend** (`ENROL_EXT_REMOVED_SUSPEND`) sehingga nilai, tugas, dan progres belajar siswa tetap utuh saat mereka memperpanjang akses.
+- **Pengingat Otomatis**: Scheduled task mengirim notifikasi/email Moodle Messaging API pada H-7, H-3, dan H-1 (dapat dikonfigurasi) sebelum akses berakhir.
+
+### 5 Payment Gateway Indonesia (`paygw_*`)
+- Terintegrasi resmi ke Moodle `core_payment` dengan mata uang **`IDR`** (QRIS, Virtual Account BCA/BRI/BNI/Mandiri/BSI/Permata/CIMB, GoPay, OVO, DANA, ShopeePay, Kartu Kredit, Alfamart/Indomaret).
+- Seluruh gateway mendukung **Sandbox & Production**, verifikasi kriptografis webhook, validasi nominal (*defense-in-depth*), Moodle Lock API, dan *idempotent delivery*.
 
 ---
 
-## Struktur Plugin dalam Repositori
+## Arsitektur & Struktur Plugin
 
-Repositori ini menggunakan `.gitignore` berbasis whitelist agar hanya melacak file plugin (seluruh file core Moodle dan `config.php` diabaikan):
+Repositori ini menggunakan `.gitignore` berbasis *whitelist* sehingga hanya melacak file plugin, dokumentasi, dan workflow CI/CD (seluruh core Moodle dan `config.php` diabaikan):
 
 ```text
 .
+├── .github/workflows/
+│   ├── payid-ci.yml                  # CI: PHP lint, XMLDB, EN/ID parity, AMD JS check
+│   └── payid-release-deploy.yml      # CD: Generate ZIP rilis, GitHub Release, Deploy SSH / Moodle.org
 ├── .gitignore
 ├── README.md
 ├── CHANGELOG.md
 └── public/
     ├── enrol/
-    │   └── payid/                     # enrol_payid (Timed enrolment, stacking renewal, suspend on expiry)
+    │   └── payid/                    # enrol_payid (Timed enrolment, stacking renewal, suspend on expiry)
     ├── local/
-    │   └── payid/                     # local_payid (Katalog, paket, cart, kupon, voucher, order, invoice, laporan)
+    │   └── payid/                    # local_payid (Katalog, paket, cart, kupon, voucher, order, invoice, laporan)
     └── payment/
         └── gateway/
-            ├── midtrans/              # paygw_midtrans (Snap Popup/Redirect + SHA-512 Webhook)
-            ├── xendit/                # paygw_xendit (XenInvoice v2 + x-callback-token Webhook)
-            ├── duitku/                # paygw_duitku (Duitku POP + SHA-256/MD5 Webhook)
-            ├── tripay/                # paygw_tripay (Closed Payment + HMAC-SHA256 Webhook)
-            └── doku/                  # paygw_doku (Jokul Checkout + HMAC-SHA256 Digest Webhook)
+            ├── midtrans/             # paygw_midtrans (Snap Popup/Redirect + SHA-512 Webhook)
+            ├── xendit/               # paygw_xendit (XenInvoice v2 + x-callback-token Webhook)
+            ├── duitku/               # paygw_duitku (Duitku POP + SHA-256/MD5 Webhook)
+            ├── tripay/               # paygw_tripay (Closed Payment + HMAC-SHA256 Webhook)
+            └── doku/                 # paygw_doku (Jokul Checkout + HMAC-SHA256 Digest Webhook)
 ```
 
 ---
@@ -53,43 +79,133 @@ Repositori ini menggunakan `.gitignore` berbasis whitelist agar hanya melacak fi
 ## Persyaratan Sistem
 
 - **Moodle**: 5.3+ (struktur webroot `public/`)
-- **PHP**: >= 8.3 (dengan `max_input_vars >= 5000`)
-- **Database**: MySQL / MariaDB / PostgreSQL yang didukung Moodle 5.3
+- **PHP**: >= 8.3 dengan `max_input_vars >= 5000`
+- **Database**: MySQL 8.0+ / MariaDB 10.11+ / PostgreSQL 15+
+- **Cron Moodle**: Wajib aktif (`admin/cli/cron.php` setiap 1 menit) agar *expiry* enrolment, kedaluwarsa order, dan pengingat H-7/H-3/H-1 berjalan otomatis.
 
 ---
 
-## Instalasi & Aktivasi
+## Cara Instalasi
 
-1. **Jalankan Moodle Upgrade** (via browser di `/admin/index.php` atau CLI):
+### Opsi A — Instalasi via Plugin ZIP (GitHub Releases)
+Unduh file `.zip` dari halaman **GitHub Releases** repositori ini, lalu unggah melalui **Site administration → Plugins → Install plugins** sesuai urutan berikut:
+1. `enrol_payid-<versi>.zip` *(wajib pertama karena menjadi dependensi `local_payid`)*
+2. `local_payid-<versi>.zip`
+3. Salah satu atau seluruh gateway pilihan:
+   - `paygw_midtrans-<versi>.zip`
+   - `paygw_xendit-<versi>.zip`
+   - `paygw_duitku-<versi>.zip`
+   - `paygw_tripay-<versi>.zip`
+   - `paygw_doku-<versi>.zip`
+
+### Opsi B — Instalasi Bundle / Git ke Root Moodle 5.3+
+1. Ekstrak `payid-commerce-suite-<versi>.zip` (atau salin folder `public/*`) ke direktori root Moodle Anda.
+2. Jalankan upgrade database Moodle via CLI:
    ```bash
    php -d max_input_vars=5000 admin/cli/upgrade.php --non-interactive
+   php -d max_input_vars=5000 admin/cli/purge_caches.php
    ```
-2. **Aktifkan Plugin Enrolment**:
-   - Buka *Site administration → Plugins → Enrolments → Manage enrol plugins* → aktifkan **PayID Commerce Enrolment** (`enrol_payid`).
-3. **Aktifkan Payment Gateway Indonesia**:
-   - Buka *Site administration → Plugins → Payment gateways → Manage payment gateways* → aktifkan gateway yang diinginkan (Midtrans, Xendit, Duitku, Tripay, dan/atau DOKU).
-4. **Konfigurasi Payment Account & Webhook**:
-   - Buka *Site administration → Payments → Payment accounts* → buat akun pembayaran → masukkan kredensial Sandbox/Production masing-masing gateway.
-   - Daftarkan URL Webhook berikut pada dashboard masing-masing payment gateway:
-     - **Midtrans**: `https://<domain-anda>/payment/gateway/midtrans/webhook.php`
-     - **Xendit**: `https://<domain-anda>/payment/gateway/xendit/webhook.php`
-     - **Duitku**: `https://<domain-anda>/payment/gateway/duitku/webhook.php`
-     - **Tripay**: `https://<domain-anda>/payment/gateway/tripay/webhook.php`
-     - **DOKU**: `https://<domain-anda>/payment/gateway/doku/webhook.php`
-5. **Kelola Produk, Kupon & Voucher**:
-   - Buka *Site administration → Plugins → Local plugins → PayID Commerce* untuk mengelola Dashboard, Produk/Paket Kursus, Kupon Diskon, Voucher Enrolment, dan Pesanan.
+
+### Aktivasi Pasca-Instalasi
+1. **Aktifkan Enrolment Plugin**: *Site administration → Plugins → Enrolments → Manage enrol plugins* → aktifkan **PayID Commerce Enrolment** (`enrol_payid`).
+2. **Aktifkan Payment Gateway**: *Site administration → Plugins → Payment gateways → Manage payment gateways* → aktifkan gateway Indonesia yang digunakan.
+3. **Buat Payment Account**: *Site administration → Payments → Payment accounts* → klik **Create payment account**, lalu konfigurasi kredensial gateway yang dipilih.
 
 ---
 
-## Halaman Utama Pengguna
+## Konfigurasi 5 Payment Gateway Indonesia
 
-| Fitur | URL |
-| :--- | :--- |
-| Katalog Kursus & Paket | `/local/payid/index.php` |
-| Keranjang Belanja (Shopping Cart) | `/local/payid/cart.php` |
-| Tukar Voucher Enrolment | `/local/payid/redeem.php` |
-| Pesanan Saya & Invoice | `/local/payid/orders.php` |
-| Dashboard Admin Commerce | `/local/payid/manage/dashboard.php` |
+Daftarkan URL Webhook berikut pada dashboard masing-masing payment gateway (ganti `<domain>` dengan domain HTTPS Moodle Anda):
+
+| Gateway | Kredensial yang Dibutuhkan | URL Webhook / Callback | Verifikasi Keamanan |
+| :--- | :--- | :--- | :--- |
+| **Midtrans** | Merchant ID, Client Key, Server Key | `https://<domain>/payment/gateway/midtrans/webhook.php` | SHA-512 `signature_key` + validasi `gross_amount` |
+| **Xendit** | Secret API Key, Webhook Verification Token | `https://<domain>/payment/gateway/xendit/webhook.php` | `x-callback-token` + `xendit_invoice_id` + validasi `amount` |
+| **Duitku** | Merchant Code, API Key | `https://<domain>/payment/gateway/duitku/webhook.php` | MD5 callback signature + validasi `amount` |
+| **Tripay** | Merchant Code, API Key, Private Key, Channel | `https://<domain>/payment/gateway/tripay/webhook.php` | HMAC-SHA256 `X-Callback-Signature` + `X-Callback-Event` + validasi `amount` |
+| **DOKU Jokul** | Client ID, Secret Key | `https://<domain>/payment/gateway/doku/webhook.php` | HMAC-SHA256 Digest & Signature + `Client-Id` + validasi `amount` |
+
+> **Tips Uji Coba Lokal**: Untuk menguji webhook di server lokal (`http://lms.test`), gunakan tunnel HTTPS sementara seperti **Cloudflare Tunnel** (`cloudflared tunnel --url http://lms.test`) atau **ngrok** lalu tempelkan URL HTTPS tersebut ke pengaturan webhook Sandbox gateway.
+
+---
+
+## Panduan Admin & Alur Siswa
+
+### Halaman Admin (*Site administration → Plugins → Local plugins → PayID Commerce*)
+| Halaman | Path | Fungsi |
+| :--- | :--- | :--- |
+| General Settings | `/admin/settings.php?section=local_payid_settings` | Prefiks invoice, batas jam order pending, hari pengingat (`7,3,1`), nama & alamat institusi di invoice. |
+| Dashboard | `/local/payid/manage/dashboard.php` | Ringkasan total pendapatan, pesanan lunas/pending, produk aktif, voucher terpakai, dan transaksi terbaru. |
+| Produk & Paket | `/local/payid/manage/products.php` | CRUD kursus satuan & paket multi-course, harga, harga coret, durasi akses, dan kuota. |
+| Kupon Diskon | `/local/payid/manage/coupons.php` | CRUD kupon diskon keranjang (% atau IDR). |
+| Voucher Enrolment | `/local/payid/manage/vouchers.php` | Generate voucher satuan/massal (batch), filter batch, salin kode, aktif/nonaktif, dan ekspor CSV. |
+| Pesanan & Laporan | `/local/payid/manage/orders.php` | Filter status pesanan, lihat invoice, tandai lunas manual, refund/suspend akses, dan ekspor CSV. |
+
+### Halaman Siswa
+| Halaman | Path | Fungsi |
+| :--- | :--- | :--- |
+| Katalog Kursus | `/local/payid/index.php` | Pencarian & filter kursus satuan/paket, Beli Langsung atau Tambah ke Keranjang. |
+| Detail Produk | `/local/payid/product.php?id=<id>` | Daftar course dalam paket, durasi, harga, dan tombol beli. |
+| Keranjang Belanja | `/local/payid/cart.php` | Kelola item keranjang, terapkan kupon diskon, lanjut ke pembayaran. |
+| Checkout | `/local/payid/checkout.php?orderid=<id>` | Batas waktu pembayaran, modal pilih payment gateway Indonesia, cek status pembayaran. |
+| Tukar Voucher | `/local/payid/redeem.php` | Masukkan kode voucher untuk langsung terdaftar ke course/paket. |
+| Pesanan & Invoice | `/local/payid/orders.php` | Riwayat transaksi & halaman cetak invoice (`/local/payid/invoice.php?id=<id>`). |
+
+---
+
+## Keamanan, Capabilities & Scheduled Tasks
+
+### Capabilities (`local_payid`)
+- `local/payid:manageproducts` — Kelola katalog produk & paket kursus
+- `local/payid:managecoupons` — Kelola kupon diskon
+- `local/payid:managevouchers` — Generate & kelola voucher enrolment
+- `local/payid:viewreports` — Akses dashboard & laporan transaksi
+- `local/payid:manageorders` — Tandai lunas manual & refund/suspend pesanan
+- `local/payid:purchase` — Membeli kursus/paket dan menukar voucher (default: `user`, `student`, `manager`)
+
+### Scheduled Tasks
+- `\enrol_payid\task\process_expirations` (setiap 15 menit) — Memproses enrolment kedaluwarsa (default: suspend).
+- `\local_payid\task\expire_pending_orders` (setiap 15 menit) — Menandai order pending yang melewati batas waktu sebagai `expired`.
+- `\local_payid\task\send_expiry_reminders` (harian pukul 08:00) — Mengirim pengingat masa aktif berakhir (H-7, H-3, H-1).
+
+---
+
+## CI/CD GitHub Actions (Build ZIP, Release & Deploy)
+
+Repositori ini menyediakan 2 workflow GitHub Actions siap pakai:
+
+### 1. Continuous Integration ([payid-ci.yml](.github/workflows/payid-ci.yml))
+Berjalan otomatis di setiap `push` dan `pull_request` ke `main`:
+- PHP 8.3 syntax lint (`php -l`) pada seluruh file PHP di 7 plugin.
+- Validasi XML untuk 6 file `db/install.xml`.
+- Verifikasi 100% paritas key bahasa **English (`en`)** vs **Bahasa Indonesia (`id`)**.
+- Validasi sintaks JS (`node --check`) pada 5 bundle AMD `gateways_modal.min.js`.
+
+### 2. Release ZIP & Deploy ([payid-release-deploy.yml](.github/workflows/payid-release-deploy.yml))
+Berjalan otomatis saat Anda mem-push tag versi (contoh: `git tag v1.0.1 && git push origin v1.0.1`) atau dijalankan manual melalui tab **Actions → Run workflow**:
+1. **Build 8 File ZIP Rilis + `SHA256SUMS.txt`**:
+   - 7 ZIP individual yang langsung kompatibel dengan *Moodle Plugin Installer* & *Moodle.org Plugins Directory*:
+     `enrol_payid-<ver>.zip`, `local_payid-<ver>.zip`, `paygw_midtrans-<ver>.zip`, `paygw_xendit-<ver>.zip`, `paygw_duitku-<ver>.zip`, `paygw_tripay-<ver>.zip`, `paygw_doku-<ver>.zip`.
+   - 1 ZIP bundle lengkap: `payid-commerce-suite-<ver>.zip`.
+   - Otomatis diterbitkan ke **GitHub Releases** dengan *release notes*.
+2. **Deploy Otomatis ke Server Moodle via SSH (Opsional)**:
+   Tambahkan *Repository Secrets* berikut di **Settings → Secrets and variables → Actions** untuk mengaktifkan auto-deploy ke server Moodle produksi/staging Anda:
+   - `MOODLE_SSH_HOST` — Alamat IP/hostname server Moodle
+   - `MOODLE_SSH_USER` — Username SSH (mis. `deploy` atau `www-data`)
+   - `MOODLE_SSH_KEY` — Private SSH key (PEM/OpenSSH)
+   - `MOODLE_SSH_PORT` — *(Opsional, default `22`)*
+   - `MOODLE_ROOT_PATH` — Path absolut root Moodle 5.3+ di server (mis. `/var/www/moodle`)
+   - `MOODLE_PHP_BIN` — *(Opsional, default `php`)*
+3. **Publish ke Moodle.org Plugins Directory (Opsional)**:
+   Tambahkan secret `MOODLE_ORG_TOKEN` (Web Service token akun Moodle.org Anda setelah mendaftarkan komponen plugin pertama kali), lalu jalankan `workflow_dispatch` dengan opsi `publish_moodle_org = true`.
+
+---
+
+## Troubleshooting
+
+- **Error `max_input_vars harus minimal 5000` saat CLI upgrade**: Jalankan PHP dengan flag `-d max_input_vars=5000` atau atur `max_input_vars = 5000` di `php.ini`.
+- **Gateway IDR tidak muncul di modal pembayaran**: Pastikan (1) gateway `paygw_*` sudah aktif di *Manage payment gateways*, (2) Payment Account sudah dibuat dan gateway di dalamnya berstatus *Enabled* dengan kredensial lengkap, dan (3) produk telah dihubungkan ke Payment Account tersebut.
+- **Menu Katalog belum tampil di navbar**: Jalankan *Site administration → Development → Purge all caches* (atau `php admin/cli/purge_caches.php`).
 
 ---
 

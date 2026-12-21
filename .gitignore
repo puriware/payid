@@ -6,6 +6,14 @@
 !README.md
 !CHANGELOG.md
 
+# Track PayID CI/CD GitHub Actions workflows only (ignore Moodle core workflows)
+!.github/
+/.github/*
+!.github/workflows/
+/.github/workflows/*
+!.github/workflows/payid-ci.yml
+!.github/workflows/payid-release-deploy.yml
+
 # Traverse public/ while ignoring Moodle core directories
 !/public/
 /public/*

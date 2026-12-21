@@ -1,0 +1,229 @@
+name: PayID Release ZIP & Deploy to Moodle
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Release tag (e.g. v1.0.1)'
+        required: true
+        default: 'v1.0.1'
+      deploy_ssh:
+        description: 'Deploy plugins to Moodle server via SSH (requires MOODLE_SSH_* secrets)'
+        type: boolean
+        default: false
+      publish_moodle_org:
+        description: 'Publish plugin ZIPs to Moodle.org Plugins Directory (requires MOODLE_ORG_TOKEN secret)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  package-and-release:
+    name: Build Moodle Plugin ZIPs & Publish GitHub Release
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      tag: ${{ steps.meta.outputs.tag }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          tools: none
+
+      - name: Determine release version & tag
+        id: meta
+        run: |
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            TAG="${{ github.event.inputs.release_tag }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          VERSION="${TAG#v}"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Run quick PHP lint before packaging
+        run: |
+          find public/enrol/payid public/local/payid public/payment/gateway/{midtrans,xendit,duitku,tripay,doku} \
+            -name "*.php" -print0 | xargs -0 -n1 php -l > /dev/null
+
+      - name: Build Moodle-compliant Plugin ZIPs
+        run: |
+          set -e
+          VER="${{ steps.meta.outputs.version }}"
+          mkdir -p dist
+
+          # Moodle Plugin Installer requires each ZIP to contain the plugin's short folder name at root.
+          (cd public/enrol && zip -rq "../../dist/enrol_payid-${VER}.zip" payid -x "*.DS_Store")
+          (cd public/local && zip -rq "../../dist/local_payid-${VER}.zip" payid -x "*.DS_Store")
+
+          for gw in midtrans xendit duitku tripay doku; do
+            (cd public/payment/gateway && zip -rq "../../../dist/paygw_${gw}-${VER}.zip" "${gw}" -x "*.DS_Store")
+          done
+
+          # Combined all-in-one bundle archive (extract directly into Moodle 5.3+ root).
+          zip -rq "dist/payid-commerce-suite-${VER}.zip" \
+            README.md CHANGELOG.md \
+            public/enrol/payid \
+            public/local/payid \
+            public/payment/gateway/midtrans \
+            public/payment/gateway/xendit \
+            public/payment/gateway/duitku \
+            public/payment/gateway/tripay \
+            public/payment/gateway/doku \
+            -x "*.DS_Store"
+
+          (cd dist && sha256sum *.zip > SHA256SUMS.txt)
+          ls -lh dist/
+
+      - name: Upload ZIP artifacts for deploy jobs
+        uses: actions/upload-artifact@v4
+        with:
+          name: payid-plugin-zips
+          path: dist/*
+          retention-days: 14
+
+      - name: Create GitHub Release with Plugin ZIPs
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: PayID Commerce Suite ${{ steps.meta.outputs.tag }}
+          generate_release_notes: true
+          files: |
+            dist/*.zip
+            dist/SHA256SUMS.txt
+
+  deploy-moodle-ssh:
+    name: Deploy Plugins to Moodle Server (SSH + CLI Upgrade)
+    needs: package-and-release
+    runs-on: ubuntu-latest
+    if: >-
+      (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) ||
+      (github.event_name == 'workflow_dispatch' && github.event.inputs.deploy_ssh == 'true')
+
+    steps:
+      - name: Check SSH secrets availability
+        id: check_secrets
+        env:
+          SSH_HOST: ${{ secrets.MOODLE_SSH_HOST }}
+          SSH_USER: ${{ secrets.MOODLE_SSH_USER }}
+          SSH_KEY: ${{ secrets.MOODLE_SSH_KEY }}
+          MOODLE_ROOT: ${{ secrets.MOODLE_ROOT_PATH }}
+        run: |
+          if [[ -n "$SSH_HOST" && -n "$SSH_USER" && -n "$SSH_KEY" && -n "$MOODLE_ROOT" ]]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Skipping SSH deploy because MOODLE_SSH_HOST / MOODLE_SSH_USER / MOODLE_SSH_KEY / MOODLE_ROOT_PATH secrets are not configured."
+          fi
+
+      - name: Checkout repository
+        if: steps.check_secrets.outputs.configured == 'true'
+        uses: actions/checkout@v4
+
+      - name: Configure SSH key
+        if: steps.check_secrets.outputs.configured == 'true'
+        env:
+          SSH_KEY: ${{ secrets.MOODLE_SSH_KEY }}
+          SSH_HOST: ${{ secrets.MOODLE_SSH_HOST }}
+          SSH_PORT: ${{ secrets.MOODLE_SSH_PORT || '22' }}
+        run: |
+          mkdir -p ~/.ssh
+          echo "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -p "$SSH_PORT" -H "$SSH_HOST" >> ~/.ssh/known_hosts
+
+      - name: Sync 7 PayID Plugins & Run Moodle CLI Upgrade
+        if: steps.check_secrets.outputs.configured == 'true'
+        env:
+          SSH_HOST: ${{ secrets.MOODLE_SSH_HOST }}
+          SSH_USER: ${{ secrets.MOODLE_SSH_USER }}
+          SSH_PORT: ${{ secrets.MOODLE_SSH_PORT || '22' }}
+          MOODLE_ROOT: ${{ secrets.MOODLE_ROOT_PATH }}
+          PHP_BIN: ${{ secrets.MOODLE_PHP_BIN || 'php' }}
+        run: |
+          set -e
+          RSYNC_SSH="ssh -i ~/.ssh/deploy_key -p ${SSH_PORT}"
+          PLUGINS=(
+            "public/enrol/payid"
+            "public/local/payid"
+            "public/payment/gateway/midtrans"
+            "public/payment/gateway/xendit"
+            "public/payment/gateway/duitku"
+            "public/payment/gateway/tripay"
+            "public/payment/gateway/doku"
+          )
+
+          for dir in "${PLUGINS[@]}"; do
+            echo "Deploying ${dir}..."
+            ssh -i ~/.ssh/deploy_key -p "${SSH_PORT}" "${SSH_USER}@${SSH_HOST}" "mkdir -p '${MOODLE_ROOT}/${dir}'"
+            rsync -az --delete -e "$RSYNC_SSH" "${dir}/" "${SSH_USER}@${SSH_HOST}:${MOODLE_ROOT}/${dir}/"
+          done
+
+          echo "Running Moodle CLI upgrade & purging caches..."
+          ssh -i ~/.ssh/deploy_key -p "${SSH_PORT}" "${SSH_USER}@${SSH_HOST}" "
+            cd '${MOODLE_ROOT}' &&
+            ${PHP_BIN} -d max_input_vars=5000 admin/cli/upgrade.php --non-interactive &&
+            ${PHP_BIN} -d max_input_vars=5000 admin/cli/purge_caches.php
+          "
+
+  publish-moodle-plugins-directory:
+    name: Publish ZIPs to Moodle.org Plugins Directory
+    needs: package-and-release
+    runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.event.inputs.publish_moodle_org == 'true'
+
+    steps:
+      - name: Download built plugin ZIPs
+        uses: actions/download-artifact@v4
+        with:
+          name: payid-plugin-zips
+          path: dist
+
+      - name: Publish to Moodle.org Plugins Directory API
+        env:
+          MOODLE_ORG_TOKEN: ${{ secrets.MOODLE_ORG_TOKEN }}
+          VER: ${{ needs.package-and-release.outputs.version }}
+        run: |
+          if [[ -z "$MOODLE_ORG_TOKEN" ]]; then
+            echo "::notice::Skipping Moodle.org publish because MOODLE_ORG_TOKEN secret is not set."
+            exit 0
+          fi
+
+          # Submit each registered plugin ZIP to Moodle.org Plugins Directory REST API.
+          # Note: Each component must first be registered once under your Moodle.org account.
+          COMPONENTS=(
+            "enrol_payid"
+            "local_payid"
+            "paygw_midtrans"
+            "paygw_xendit"
+            "paygw_duitku"
+            "paygw_tripay"
+            "paygw_doku"
+          )
+
+          for comp in "${COMPONENTS[@]}"; do
+            ZIP_FILE="dist/${comp}-${VER}.zip"
+            echo "Uploading ${ZIP_FILE} to Moodle.org (${comp})..."
+            curl --fail-with-body -sS -X POST "https://moodle.org/webservice/rest/server.php" \
+              -F "wstoken=${MOODLE_ORG_TOKEN}" \
+              -F "wsfunction=local_plugins_add_version" \
+              -F "moodlewsrestformat=json" \
+              -F "frankenstyle=${comp}" \
+              -F "release=${VER}" \
+              -F "maturity=200" \
+              -F "zipfile=@${ZIP_FILE}"
+            echo ""
+          done
