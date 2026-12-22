@@ -223,6 +223,38 @@ class helper {
         try {
             $tx = $DB->get_record('paygw_midtrans', ['midtrans_orderid' => $midtransorderid]);
             if (!$tx) {
+                // Handle native Midtrans Subscription API recurring cycle notification.
+                $gwsubid = (string)($data['subscription_id'] ?? '');
+                if ($gwsubid !== '' && class_exists('\local_payid\recurring_gateway')) {
+                    $sub = $DB->get_record('local_payid_subscriptions', [
+                        'gateway' => 'midtrans',
+                        'gateway_sub_id' => $gwsubid,
+                    ]);
+                    if ($sub) {
+                        $plan = $DB->get_record('local_payid_plans', ['id' => $sub->planid]);
+                        $gwrec = $plan ? $DB->get_record('payment_gateways', [
+                            'accountid' => (int)$plan->accountid,
+                            'gateway' => 'midtrans',
+                            'enabled' => 1,
+                        ]) : null;
+                        $gwcfg = ($gwrec && !empty($gwrec->config)) ? (json_decode($gwrec->config, true) ?: []) : [];
+                        $sigkey = !empty($gwcfg['signaturekey']) ? (string)$gwcfg['signaturekey'] : (string)($gwcfg['serverkey'] ?? '');
+                        if ($sigkey === '' || !self::verify_signature($data, $sigkey)) {
+                            return ['httpcode' => 403, 'message' => 'Invalid signature'];
+                        }
+                        $txstatus = (string)($data['transaction_status'] ?? '');
+                        $fraudstatus = (string)($data['fraud_status'] ?? 'accept');
+                        if ($txstatus === 'settlement' || ($txstatus === 'capture' && $fraudstatus === 'accept')) {
+                            \local_payid\recurring_gateway::handle_recurring_cycle_paid(
+                                'midtrans',
+                                $gwsubid,
+                                (float)($data['gross_amount'] ?? 0),
+                                $midtransorderid
+                            );
+                        }
+                        return ['httpcode' => 200, 'message' => 'OK'];
+                    }
+                }
                 return ['httpcode' => 404, 'message' => 'Transaction not found'];
             }
 

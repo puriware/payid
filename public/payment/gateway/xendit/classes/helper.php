@@ -119,6 +119,37 @@ class helper {
     public static function handle_webhook(array $data, string $receivedtoken): array {
         global $DB;
 
+        // Handle native Xendit Recurring API v2 cycle succeeded webhook.
+        if (($data['event'] ?? '') === 'recurring.cycle.succeeded' && !empty($data['data']['plan_id'])
+            && class_exists('\local_payid\recurring_gateway')) {
+            $planid = (string)$data['data']['plan_id'];
+            $sub = $DB->get_record('local_payid_subscriptions', [
+                'gateway' => 'xendit',
+                'gateway_sub_id' => $planid,
+            ]);
+            if (!$sub) {
+                return ['httpcode' => 404, 'message' => 'Subscription not found'];
+            }
+            $plan = $DB->get_record('local_payid_plans', ['id' => $sub->planid]);
+            $gwrec = $plan ? $DB->get_record('payment_gateways', [
+                'accountid' => (int)$plan->accountid,
+                'gateway' => 'xendit',
+                'enabled' => 1,
+            ]) : null;
+            $gwcfg = ($gwrec && !empty($gwrec->config)) ? (json_decode($gwrec->config, true) ?: []) : [];
+            $expectedtoken = (string)($gwcfg['callbacktoken'] ?? '');
+            if ($expectedtoken === '' || !hash_equals($expectedtoken, $receivedtoken)) {
+                return ['httpcode' => 403, 'message' => 'Invalid callback token'];
+            }
+            \local_payid\recurring_gateway::handle_recurring_cycle_paid(
+                'xendit',
+                $planid,
+                (float)($data['data']['amount'] ?? 0),
+                (string)($data['data']['id'] ?? '')
+            );
+            return ['httpcode' => 200, 'message' => 'OK'];
+        }
+
         $externalid = (string)($data['external_id'] ?? '');
         if ($externalid === '') {
             return ['httpcode' => 400, 'message' => 'Missing external_id'];

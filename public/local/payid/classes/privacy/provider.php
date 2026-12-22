@@ -89,6 +89,23 @@ class provider implements
             'timecreated' => 'privacy:metadata:timecreated',
         ], 'privacy:metadata:local_payid_enrol_logs');
 
+        $collection->add_database_table('local_payid_subscriptions', [
+            'userid' => 'privacy:metadata:userid',
+            'planid' => 'privacy:metadata:planid',
+            'status' => 'privacy:metadata:status',
+            'gateway' => 'privacy:metadata:gateway',
+            'current_period_start' => 'privacy:metadata:current_period_start',
+            'current_period_end' => 'privacy:metadata:current_period_end',
+            'timecreated' => 'privacy:metadata:timecreated',
+        ], 'privacy:metadata:local_payid_subscriptions');
+
+        $collection->add_database_table('local_payid_sub_events', [
+            'userid' => 'privacy:metadata:userid',
+            'subscriptionid' => 'privacy:metadata:subscriptionid',
+            'event_type' => 'privacy:metadata:event_type',
+            'timecreated' => 'privacy:metadata:timecreated',
+        ], 'privacy:metadata:local_payid_sub_events');
+
         return $collection;
     }
 
@@ -131,6 +148,15 @@ class provider implements
                 ->export_data([get_string('pluginname', 'local_payid'), 'affiliate'], (object)[
                     'profile' => $affiliate,
                     'commissions' => array_values($commissions),
+                ]);
+        }
+        $subscriptions = $DB->get_records('local_payid_subscriptions', ['userid' => $userid]);
+        if ($subscriptions) {
+            $subevents = $DB->get_records('local_payid_sub_events', ['userid' => $userid]);
+            \core_privacy\local\request\writer::with_context($context)
+                ->export_data([get_string('pluginname', 'local_payid'), 'subscriptions'], (object)[
+                    'subscriptions' => array_values($subscriptions),
+                    'events' => array_values($subevents),
                 ]);
         }
     }

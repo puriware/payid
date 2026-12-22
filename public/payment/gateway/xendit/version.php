@@ -16,8 +16,8 @@
 
 defined('MOODLE_INTERNAL') || die();
 
-$plugin->version   = 2026122202;
+$plugin->version   = 2026122300;
 $plugin->requires  = 2026100200;
 $plugin->component = 'paygw_xendit';
 $plugin->maturity  = MATURITY_STABLE;
-$plugin->release   = '2.2.0';
+$plugin->release   = '2.3.0';

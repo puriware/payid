@@ -4,6 +4,20 @@ Semua perubahan penting pada **PayID Commerce Suite for Moodle 5.3+** didokument
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) dan menggunakan [Semantic Versioning](https://semver.org/).
 
+## [2.3.0] - 2026-12-22
+
+### Added
+- **Subscription & Membership Engine (`local_payid` + `enrol_payid`)**:
+  - Mendukung paket *All-Access*, *Kategori Kursus* (termasuk subkategori), dan *Kursus Pilihan* (`admin_plans.php`, `plans.php`, `subscriptions.php`, `admin_subscriptions.php` dengan dashboard MRR live).
+  - Penagihan hybrid: **Managed Renewal + Auto-Invoicing** di seluruh 5 gateway Indonesia + **Native Auto-Debit Recurring** (`recurring_gateway.php` terhubung ke webhook `paygw_midtrans` & `paygw_xendit`).
+  - Opsi admin **Free Trial** (`sub_enable_trial`, 1x per pengguna per paket) dan **Kebijakan Ganti Paket** (`stack`, `prorate`, `immediate`).
+  - **Auto-enrol kursus baru** (`course_created`/`course_updated` observer), isolasi kepemilikan kursus satuan/lifetime saat langganan kedaluwarsa, serta unggah **Gambar Sampul Paket** (`planimage`).
+  - Cakupan penuh **Privacy API** untuk tabel `local_payid_subscriptions` & `local_payid_sub_events`, plus PHPUnit `subscription_lifecycle_test`.
+- **Desain PDF Invoice A4 Eksekutif**: Font sans-serif **Helvetica**, penyematan logo SVG/PNG otomatis dari memori (`ImageSVG`/`Image`), header beraksen Deep Navy + Turquoise, dan ringkasan B2B NPWP.
+
+### Fixed
+- Menghapus breadcrumb duplikat pada `cart.php`, `redeem.php`, dan `orders.php` serta memperbarui tampilan kartu `orders.php`, `redeem.php`, `checkout.php`, dan `plans.php`.
+
 ## [2.2.0] - 2026-12-22
 
 ### Added & Improved
