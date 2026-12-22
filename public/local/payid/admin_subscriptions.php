@@ -75,8 +75,7 @@ $subs = $DB->get_records_sql($sql, $params, 0, 200);
 
 echo $OUTPUT->header();
 
-echo '<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">';
-echo '<h3 class="mb-0 fw-bold">' . get_string('admin_subscriptions', 'local_payid') . '</h3>';
+echo '<div class="d-flex justify-content-end mb-3">';
 echo '<a href="' . (new moodle_url('/local/payid/admin_plans.php'))->out(false) . '" class="btn btn-primary btn-sm">'
     . get_string('admin_plans', 'local_payid') . '</a>';
 echo '</div>';

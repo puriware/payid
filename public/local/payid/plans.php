@@ -70,9 +70,8 @@ $switchpolicy = (string)(get_config('local_payid', 'sub_switch_policy') ?: 'stac
 
 echo $OUTPUT->header();
 
-echo '<div class="text-center mb-5">';
-echo '<h2 class="fw-bold mb-2">' . get_string('membershipplans', 'local_payid') . '</h2>';
-echo '<p class="text-muted mx-auto" style="max-width:600px;">' . get_string('membershipplans_sub', 'local_payid') . '</p>';
+echo '<div class="text-center mb-4">';
+echo '<p class="text-muted mx-auto mb-3" style="max-width:600px;">' . get_string('membershipplans_sub', 'local_payid') . '</p>';
 if ($activesub) {
     echo '<a href="' . (new moodle_url('/local/payid/subscriptions.php'))->out(false) . '" class="btn btn-outline-primary btn-sm rounded-pill">'
         . '<i class="fa fa-id-card-o me-1"></i>' . get_string('mysubscriptions', 'local_payid') . '</a>';

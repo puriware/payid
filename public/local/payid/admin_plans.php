@@ -88,14 +88,12 @@ $plans = subscription_manager::get_all_plans();
 
 echo $OUTPUT->header();
 
-echo '<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">';
-echo '<h3 class="mb-0 fw-bold">' . get_string('admin_plans', 'local_payid') . '</h3>';
-echo '<div class="d-flex gap-2">';
+echo '<div class="d-flex justify-content-end gap-2 mb-3">';
 echo '<a href="' . (new moodle_url('/local/payid/plans.php'))->out(false) . '" class="btn btn-outline-primary btn-sm">'
     . get_string('viewpublicplans', 'local_payid') . '</a>';
 echo '<a href="' . (new moodle_url('/local/payid/admin_subscriptions.php'))->out(false) . '" class="btn btn-primary btn-sm">'
     . get_string('admin_subscriptions', 'local_payid') . '</a>';
-echo '</div></div>';
+echo '</div>';
 
 // Plan Create / Edit Form.
 echo '<div class="card shadow-sm border-0 rounded-4 mb-4"><div class="card-body p-4">';

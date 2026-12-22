@@ -78,11 +78,12 @@ $subs = subscription_manager::get_user_subscriptions((int)$USER->id);
 
 echo $OUTPUT->header();
 
-echo '<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">';
-echo '<h3 class="mb-0 fw-bold">' . get_string('mysubscriptions', 'local_payid') . '</h3>';
-echo '<a href="' . (new moodle_url('/local/payid/plans.php'))->out(false) . '" class="btn btn-primary btn-sm rounded-pill">'
-    . get_string('viewmembershipplans', 'local_payid') . '</a>';
-echo '</div>';
+if (!empty($subs)) {
+    echo '<div class="d-flex justify-content-end mb-3">';
+    echo '<a href="' . (new moodle_url('/local/payid/plans.php'))->out(false) . '" class="btn btn-primary btn-sm rounded-pill">'
+        . get_string('viewmembershipplans', 'local_payid') . '</a>';
+    echo '</div>';
+}
 
 if (empty($subs)) {
     echo '<div class="card border-0 shadow-sm rounded-4"><div class="card-body text-center py-5">';
