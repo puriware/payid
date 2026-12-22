@@ -68,40 +68,47 @@ if (count($availablegateways) === 1) {
 
 echo $OUTPUT->header();
 
-echo html_writer::start_div('row justify-content-center');
-echo html_writer::start_div('col-lg-8');
-echo html_writer::start_div('card shadow-sm');
-echo html_writer::start_div('card-body');
+echo html_writer::start_div('row justify-content-center py-2');
+echo html_writer::start_div('col-lg-7');
+echo '<div class="card border-0 shadow-sm rounded-4 payid-surface-card">';
+echo '<div class="card-body p-4 p-md-5">';
 
-echo html_writer::tag('h4', get_string('ordernumber', 'local_payid') . ': ' . s($order->order_number), ['class' => 'card-title']);
-echo html_writer::tag('p', get_string('orderstatus', 'local_payid') . ': ' .
-    html_writer::span(get_string('status_' . $order->status, 'local_payid'), 'badge bg-warning text-dark'), ['class' => 'mb-2']);
+echo '<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-3 mb-3 border-bottom">';
+echo '<div><div class="small text-muted">' . get_string('ordernumber', 'local_payid') . '</div>'
+    . '<h4 class="fw-bold mb-0">' . s($order->order_number) . '</h4></div>';
+echo html_writer::span(get_string('status_' . $order->status, 'local_payid'), 'badge rounded-pill bg-warning text-dark px-3 py-2');
+echo '</div>';
+
 if (!empty($order->timeexpired) && in_array($order->status, ['pending', 'waiting_payment'], true)) {
     echo html_writer::div(
-        get_string('paybefore', 'local_payid', userdate($order->timeexpired)),
-        'alert alert-info py-2 px-3 small mb-3'
+        '<i class="fa fa-clock-o me-2" aria-hidden="true"></i>' . get_string('paybefore', 'local_payid', userdate($order->timeexpired)),
+        'alert alert-info py-2 px-3 small rounded-3 mb-4'
     );
 }
 
 // Line items.
 $table = new html_table();
-$table->attributes['class'] = 'table table-sm';
+$table->attributes['class'] = 'table align-middle mb-3';
 $table->head = [get_string('product', 'local_payid'), get_string('price', 'local_payid')];
 foreach ($order->items as $item) {
     $table->data[] = [
-        format_string($item->product_name),
-        catalog_manager::format_idr((float)$item->price, $order->currency),
+        html_writer::tag('span', format_string($item->product_name), ['class' => 'fw-semibold']),
+        html_writer::tag('span', catalog_manager::format_idr((float)$item->price, $order->currency), ['class' => 'fw-semibold']),
     ];
 }
 echo html_writer::table($table);
 
-echo html_writer::start_div('border-top pt-3');
-echo html_writer::div(get_string('subtotal', 'local_payid') . ': <strong>' . catalog_manager::format_idr((float)$order->subtotal, $order->currency) . '</strong>');
+echo '<div class="p-3 rounded-3 mb-4" style="background:#f8fafc;border:1px dashed #cbd5e1;">';
+echo '<div class="d-flex justify-content-between small mb-1"><span class="text-muted">' . get_string('subtotal', 'local_payid') . '</span><strong>' . catalog_manager::format_idr((float)$order->subtotal, $order->currency) . '</strong></div>';
 if ((float)$order->discount_amount > 0) {
-    echo html_writer::div(get_string('discount', 'local_payid') . ': <strong class="text-success">- ' . catalog_manager::format_idr((float)$order->discount_amount, $order->currency) . '</strong>');
+    echo '<div class="d-flex justify-content-between small mb-1 text-success"><span>' . get_string('discount', 'local_payid') . '</span><strong>- ' . catalog_manager::format_idr((float)$order->discount_amount, $order->currency) . '</strong></div>';
 }
-echo html_writer::div(get_string('total', 'local_payid') . ': <span class="fs-4 fw-bold text-primary">' . catalog_manager::format_idr((float)$order->total_amount, $order->currency) . '</span>', 'mt-2 mb-4');
-echo html_writer::end_div();
+if (!empty($order->tax_amount) && (float)$order->tax_amount > 0) {
+    $taxlbl = get_config('local_payid', 'tax_label') ?: 'PPN';
+    echo '<div class="d-flex justify-content-between small mb-1"><span class="text-muted">' . s($taxlbl) . ' (' . (float)$order->tax_rate . '%)</span><strong>' . catalog_manager::format_idr((float)$order->tax_amount, $order->currency) . '</strong></div>';
+}
+echo '<div class="d-flex justify-content-between align-items-baseline pt-2 mt-2 border-top"><span class="fw-bold">' . get_string('total', 'local_payid') . '</span><span class="fs-4 fw-bold text-primary">' . catalog_manager::format_idr((float)$order->total_amount, $order->currency) . '</span></div>';
+echo '</div>';
 
 if (in_array($order->status, ['pending', 'waiting_payment'], true)) {
     if (empty($availablegateways)) {
@@ -110,7 +117,7 @@ if (in_array($order->status, ['pending', 'waiting_payment'], true)) {
         $description = get_string('paymentdescription', 'local_payid', $order->order_number);
         $params = \core_payment\helper::gateways_modal_link_params('local_payid', 'order', (int)$order->id, $description);
         $params['type'] = 'button';
-        $params['class'] = 'btn btn-primary btn-lg w-100';
+        $params['class'] = 'btn btn-primary btn-lg rounded-pill w-100 fw-bold';
 
         // Auto-select and launch directly when only 1 payment gateway is active.
         if (count($availablegateways) === 1) {
@@ -118,7 +125,7 @@ if (in_array($order->status, ['pending', 'waiting_payment'], true)) {
             $gwname = get_string('gatewayname', 'paygw_' . $singlegw);
             echo html_writer::div(
                 get_string('autoselectedgateway', 'local_payid', s($gwname)),
-                'small text-muted mb-2'
+                'small text-muted text-center mb-2'
             );
             $params['data-action'] = 'local_payid/directPay';
             $params['data-gateway'] = $singlegw;
@@ -128,7 +135,7 @@ if (in_array($order->status, ['pending', 'waiting_payment'], true)) {
         echo html_writer::link(
             new moodle_url('/local/payid/checkout.php', ['orderid' => $order->id]),
             get_string('checkpaymentstatus', 'local_payid'),
-            ['class' => 'btn btn-outline-secondary w-100 mt-2']
+            ['class' => 'btn btn-outline-secondary rounded-pill w-100 mt-2']
         );
     }
 } else {
@@ -136,12 +143,11 @@ if (in_array($order->status, ['pending', 'waiting_payment'], true)) {
 }
 
 echo html_writer::div(
-    html_writer::link(new moodle_url('/local/payid/orders.php'), '&larr; ' . get_string('myorders', 'local_payid'), ['class' => 'btn btn-link mt-3']),
+    html_writer::link(new moodle_url('/local/payid/orders.php'), '&larr; ' . get_string('myorders', 'local_payid'), ['class' => 'btn btn-link text-decoration-none mt-3']),
     'text-center'
 );
 
-echo html_writer::end_div();
-echo html_writer::end_div();
+echo '</div></div>';
 echo html_writer::end_div();
 echo html_writer::end_div();
 
