@@ -90,33 +90,53 @@ if (empty($plans)) {
             ? subscription_manager::calculate_proration_credit($activesub, $plan)
             : 0.0;
 
-        $cardcls = $featured ? 'border-primary shadow' : 'border shadow-sm';
+        $cardcls = $featured ? 'payid-plan-card payid-plan-featured shadow' : 'payid-plan-card shadow-sm';
+        $savingspct = (!empty($plan->compare_price) && (float)$plan->compare_price > (float)$plan->price && (float)$plan->compare_price > 0)
+            ? (int)round(((float)$plan->compare_price - (float)$plan->price) / (float)$plan->compare_price * 100)
+            : 0;
+
         echo '<div class="col-12 col-md-6 col-lg-4">';
-        echo '<div class="card h-100 rounded-4 position-relative overflow-hidden ' . $cardcls . '" style="border-top:4px solid ' . ($featured ? '#F5B942' : '#13C2C2') . ';">';
-        echo '<div class="position-relative" style="aspect-ratio:16/9;overflow:hidden;background:linear-gradient(135deg,#182952 0%,#243b6b 65%,#13C2C2 100%);">';
+        echo '<article class="card h-100 rounded-4 position-relative overflow-hidden border-0 ' . $cardcls . '" style="border-top:4px solid ' . ($featured ? '#F5B942' : '#13C2C2') . ' !important;">';
+
+        // 16:9 Cover Media Header.
+        echo '<div class="position-relative payid-plan-media" style="aspect-ratio:16/9;overflow:hidden;background:linear-gradient(135deg,#182952 0%,#243b6b 65%,#13C2C2 100%);">';
         if (!empty($plan->imageurl)) {
-            echo '<img src="' . s($plan->imageurl) . '" alt="' . s($plan->name) . '" class="w-100 h-100" style="object-fit:cover;" loading="lazy">';
+            echo '<img src="' . s($plan->imageurl) . '" alt="' . s($plan->name) . '" class="w-100 h-100 payid-plan-img" style="object-fit:cover;transition:transform .4s ease;" loading="lazy">';
         } else {
             echo '<div class="w-100 h-100 d-flex align-items-center justify-content-center" style="color:rgba(255,255,255,0.28);font-size:2.75rem;">'
                 . '<i class="fa fa-diamond" aria-hidden="true"></i></div>';
         }
+        echo '<div class="position-absolute top-0 start-0 end-0 p-3 d-flex justify-content-between align-items-start gap-2">';
+        if ($savingspct > 0) {
+            echo '<span class="badge rounded-pill text-dark fw-bold shadow-sm" style="background:#A7D654;">'
+                . get_string('savepercent', 'local_payid', $savingspct) . '</span>';
+        } else {
+            echo '<span></span>';
+        }
         if ($featured) {
-            echo '<span class="badge rounded-pill position-absolute top-0 end-0 m-3 text-white shadow-sm" style="background:#D97236;">BEST VALUE</span>';
+            echo '<span class="badge rounded-pill text-white fw-bold shadow-sm" style="background:#D97236;">BEST VALUE</span>';
         }
         echo '</div>';
+        echo '</div>';
+
         echo '<div class="card-body d-flex flex-column p-4">';
-        echo '<h4 class="fw-bold mb-1">' . format_string($plan->name) . '</h4>';
+        echo '<h4 class="fw-bold mb-1" style="color:#182952;">' . format_string($plan->name) . '</h4>';
         if (!empty($plan->description)) {
-            echo '<p class="text-muted small mb-3">' . format_text($plan->description, $plan->descriptionformat) . '</p>';
+            echo '<div class="text-muted small mb-3">' . format_text($plan->description, $plan->descriptionformat) . '</div>';
         }
-        echo '<div class="my-3">';
-        echo '<span class="fs-2 fw-bold">' . catalog_manager::format_idr((float)$plan->price, $plan->currency) . '</span>';
-        echo ' <span class="text-muted small">' . subscription_manager::format_interval((int)$plan->billing_interval_count, (string)$plan->billing_interval) . '</span>';
+
+        // Price block.
+        echo '<div class="py-3 px-3 rounded-3 mb-3" style="background:#f8fafc;border:1px dashed #cbd5e1;">';
+        echo '<div class="d-flex align-items-baseline flex-wrap gap-1">';
+        echo '<span class="fs-3 fw-bold" style="color:#182952;">' . catalog_manager::format_idr((float)$plan->price, $plan->currency) . '</span>';
+        echo '<span class="text-muted small fw-semibold">' . subscription_manager::format_interval((int)$plan->billing_interval_count, (string)$plan->billing_interval) . '</span>';
+        echo '</div>';
         if (!empty($plan->compare_price) && (float)$plan->compare_price > (float)$plan->price) {
             echo '<div class="small text-muted text-decoration-line-through">' . catalog_manager::format_idr((float)$plan->compare_price, $plan->currency) . '</div>';
         }
         if ($proratecredit > 0) {
-            echo '<div class="small text-success fw-semibold mt-1">' . get_string('prorationcredit', 'local_payid', catalog_manager::format_idr($proratecredit, $plan->currency)) . '</div>';
+            echo '<div class="small text-success fw-semibold mt-1"><i class="fa fa-tag me-1" aria-hidden="true"></i>'
+                . get_string('prorationcredit', 'local_payid', catalog_manager::format_idr($proratecredit, $plan->currency)) . '</div>';
         }
         echo '</div>';
 
@@ -126,32 +146,33 @@ if (empty($plans)) {
             default => get_string('planscope_courses_label', 'local_payid', (int)$plan->coursecount),
         };
         echo '<ul class="list-unstyled small mb-4 flex-grow-1">';
-        echo '<li class="mb-2"><i class="fa fa-check-circle text-success me-2"></i>' . $scopelabel . '</li>';
+        echo '<li class="mb-2 d-flex align-items-start gap-2"><i class="fa fa-check-circle mt-1" style="color:#13C2C2;" aria-hidden="true"></i><span>' . $scopelabel . '</span></li>';
         if (!empty($plan->auto_enroll_new)) {
-            echo '<li class="mb-2"><i class="fa fa-check-circle text-success me-2"></i>' . get_string('includesnewcourses', 'local_payid') . '</li>';
+            echo '<li class="mb-2 d-flex align-items-start gap-2"><i class="fa fa-check-circle mt-1" style="color:#13C2C2;" aria-hidden="true"></i><span>' . get_string('includesnewcourses', 'local_payid') . '</span></li>';
         }
         if ((int)$plan->grace_days > 0) {
-            echo '<li class="mb-2"><i class="fa fa-check-circle text-success me-2"></i>' . get_string('graceperiodinfo', 'local_payid', (int)$plan->grace_days) . '</li>';
+            echo '<li class="mb-2 d-flex align-items-start gap-2"><i class="fa fa-check-circle mt-1" style="color:#13C2C2;" aria-hidden="true"></i><span>' . get_string('graceperiodinfo', 'local_payid', (int)$plan->grace_days) . '</span></li>';
         }
         echo '</ul>';
 
+        $primarybtncls = $featured ? 'btn btn-warning rounded-pill w-100 fw-bold py-2' : 'btn btn-primary rounded-pill w-100 fw-bold py-2';
         echo '<div class="mt-auto d-flex flex-column gap-2">';
         if (!$isloggedin) {
-            echo '<a href="' . (new moodle_url(get_login_url()))->out(false) . '" class="btn btn-primary rounded-pill w-100 fw-bold">'
+            echo '<a href="' . (new moodle_url(get_login_url()))->out(false) . '" class="' . $primarybtncls . '">'
                 . get_string('logintobuy', 'local_payid') . '</a>';
         } else if ($iscurrent) {
-            echo '<a href="' . (new moodle_url('/local/payid/plans.php', ['action' => 'subscribe', 'planid' => $plan->id, 'sesskey' => sesskey()]))->out(false) . '" class="btn btn-outline-primary rounded-pill w-100 fw-bold">'
+            echo '<a href="' . (new moodle_url('/local/payid/plans.php', ['action' => 'subscribe', 'planid' => $plan->id, 'sesskey' => sesskey()]))->out(false) . '" class="btn btn-outline-primary rounded-pill w-100 fw-bold py-2">'
                 . get_string('renewnow', 'local_payid') . '</a>';
         } else {
             if ($cantrial) {
-                echo '<a href="' . (new moodle_url('/local/payid/plans.php', ['action' => 'trial', 'planid' => $plan->id, 'sesskey' => sesskey()]))->out(false) . '" class="btn btn-outline-success rounded-pill w-100 fw-bold">'
+                echo '<a href="' . (new moodle_url('/local/payid/plans.php', ['action' => 'trial', 'planid' => $plan->id, 'sesskey' => sesskey()]))->out(false) . '" class="btn btn-outline-success rounded-pill w-100 fw-bold py-2">'
                     . get_string('startfreetrial', 'local_payid', (int)$plan->trial_days) . '</a>';
             }
             $ctatext = $activesub ? get_string('switchplan', 'local_payid') : get_string('subscribenow', 'local_payid');
-            echo '<a href="' . (new moodle_url('/local/payid/plans.php', ['action' => 'subscribe', 'planid' => $plan->id, 'sesskey' => sesskey()]))->out(false) . '" class="btn btn-primary rounded-pill w-100 fw-bold">'
+            echo '<a href="' . (new moodle_url('/local/payid/plans.php', ['action' => 'subscribe', 'planid' => $plan->id, 'sesskey' => sesskey()]))->out(false) . '" class="' . $primarybtncls . '">'
                 . $ctatext . '</a>';
         }
-        echo '</div></div></div></div>';
+        echo '</div></div></article></div>';
     }
     echo '</div>';
 }
