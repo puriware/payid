@@ -253,11 +253,13 @@ class subscription_manager {
      */
     public static function get_user_active_subscription(int $userid) {
         global $DB;
+        $now = time();
         $sql = "SELECT * FROM {local_payid_subscriptions}
                  WHERE userid = :userid
                    AND status IN ('trialing', 'active', 'past_due', 'cancelled')
+                   AND (current_period_end > :now1 OR grace_end > :now2)
               ORDER BY current_period_end DESC, id DESC";
-        $subs = $DB->get_records_sql($sql, ['userid' => $userid], 0, 1);
+        $subs = $DB->get_records_sql($sql, ['userid' => $userid, 'now1' => $now, 'now2' => $now], 0, 1);
         return $subs ? reset($subs) : false;
     }
 
