@@ -47,8 +47,6 @@ $PAGE->set_url(new moodle_url('/local/payid/orders.php'));
 $PAGE->set_pagelayout('standard');
 $PAGE->set_title(get_string('myorders', 'local_payid'));
 $PAGE->set_heading(get_string('myorders', 'local_payid'));
-$PAGE->navbar->add(get_string('catalog', 'local_payid'), new moodle_url('/local/payid/index.php'));
-$PAGE->navbar->add(get_string('myorders', 'local_payid'));
 
 echo $OUTPUT->header();
 

@@ -435,3 +435,4 @@ $string['removeimage'] = 'Hapus gambar saat ini';
 $string['planscope_all_label'] = 'Akses penuh ke seluruh kursus aktif';
 $string['planscope_categories_label'] = 'Akses kategori pilihan ({$a} kursus)';
 $string['planscope_courses_label'] = 'Akses {$a} kursus pilihan';
+$string['type_subscription'] = 'Langganan';

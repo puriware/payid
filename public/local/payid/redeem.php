@@ -41,8 +41,6 @@ $PAGE->set_url(new moodle_url('/local/payid/redeem.php'));
 $PAGE->set_pagelayout('standard');
 $PAGE->set_title(get_string('redeemvoucher', 'local_payid'));
 $PAGE->set_heading(get_string('redeemvoucher', 'local_payid'));
-$PAGE->navbar->add(get_string('catalog', 'local_payid'), new moodle_url('/local/payid/index.php'));
-$PAGE->navbar->add(get_string('redeemvoucher', 'local_payid'));
 
 $result = null;
 $error = null;

@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Reusable TCPDF Invoice Generator for downloads and email attachments.
+ * Executive A4 TCPDF Invoice Generator for downloads and email attachments.
  *
  * @package    local_payid
  * @copyright  2026 PayID Commerce
@@ -29,7 +29,7 @@ defined('MOODLE_INTERNAL') || die();
 require_once($CFG->libdir . '/pdflib.php');
 
 /**
- * Generates clean A4 PDF invoices using Moodle's bundled TCPDF library.
+ * Generates modern, executive A4 PDF invoices using Moodle's bundled TCPDF library.
  */
 class invoice_pdf_generator {
 
@@ -57,98 +57,137 @@ class invoice_pdf_generator {
         $pdf->SetTitle('Invoice ' . $order->order_number);
         $pdf->setPrintHeader(false);
         $pdf->setPrintFooter(false);
-        $pdf->SetMargins(15, 15, 15);
+        $pdf->SetMargins(14, 14, 14);
+        $pdf->SetAutoPageBreak(true, 16);
         $pdf->AddPage();
 
-        $statuslabel = get_string('status_' . $order->status, 'local_payid');
-        $statuscolor = ($order->status === 'paid') ? '#198754' : '#b45309';
+        $ispaid = ($order->status === 'paid');
+        $statuslabel = strtoupper(get_string('status_' . $order->status, 'local_payid'));
+        $statusbg = $ispaid ? '#A7D654' : '#F5B942';
+        $statustxt = '#182952';
 
         $rows = '';
+        $idx = 0;
         foreach ($order->items as $item) {
-            $rows .= '<tr>
-                <td style="border:1px solid #dee2e6;padding:6px;">' . s($item->product_name) . '</td>
-                <td style="border:1px solid #dee2e6;padding:6px;text-align:center;">' . (int)$item->quantity . '</td>
-                <td style="border:1px solid #dee2e6;padding:6px;text-align:right;">' .
-                    s(catalog_manager::format_idr((float)$item->price * (int)$item->quantity, $order->currency)) .
-                '</td>
+            $rowbg = ($idx % 2 === 1) ? '#F8FAFC' : '#FFFFFF';
+            $unitprice = catalog_manager::format_idr((float)$item->price, $order->currency);
+            $linetotal = catalog_manager::format_idr((float)$item->price * (int)$item->quantity, $order->currency);
+            $rows .= '<tr style="background-color:' . $rowbg . ';">
+                <td width="52%" style="border-bottom:1px solid #E2E8F0;padding:8px 10px;color:#182952;"><strong>' . s($item->product_name) . '</strong></td>
+                <td width="10%" style="border-bottom:1px solid #E2E8F0;padding:8px 6px;text-align:center;color:#475569;">' . (int)$item->quantity . '</td>
+                <td width="19%" style="border-bottom:1px solid #E2E8F0;padding:8px 8px;text-align:right;color:#475569;">' . s($unitprice) . '</td>
+                <td width="19%" style="border-bottom:1px solid #E2E8F0;padding:8px 10px;text-align:right;font-weight:bold;color:#182952;">' . s($linetotal) . '</td>
             </tr>';
+            $idx++;
         }
 
         $b2bhtml = '';
         if (!empty($order->buyer_company)) {
-            $b2bhtml .= '<br>' . s($order->buyer_company);
+            $b2bhtml .= '<br><span style="color:#182952;font-weight:bold;">' . s($order->buyer_company) . '</span>';
         }
         if (!empty($order->buyer_npwp)) {
-            $b2bhtml .= '<br>NPWP: ' . s($order->buyer_npwp);
-        }
-
-        $taxrow = '';
-        if (!empty($order->tax_amount) && (float)$order->tax_amount > 0) {
-            $taxrow = '<tr><td colspan="2" style="text-align:right;padding:4px;">' . s($taxlabel) . ' (' .
-                rtrim(rtrim(number_format((float)$order->tax_rate, 2), '0'), '.') . '%):</td>
-                <td style="text-align:right;padding:4px;">' . s(catalog_manager::format_idr((float)$order->tax_amount, $order->currency)) . '</td></tr>';
+            $b2bhtml .= '<br><span style="color:#64748B;">NPWP: ' . s($order->buyer_npwp) . '</span>';
         }
 
         $discountrow = '';
         if ((float)$order->discount_amount > 0) {
-            $discountrow = '<tr><td colspan="2" style="text-align:right;padding:4px;color:#198754;">' .
-                s(get_string('discount', 'local_payid')) . ':</td>
-                <td style="text-align:right;padding:4px;color:#198754;">- ' .
-                s(catalog_manager::format_idr((float)$order->discount_amount, $order->currency)) . '</td></tr>';
+            $discountrow = '<tr>
+                <td width="60%" style="padding:5px 10px;text-align:right;color:#15803D;font-size:9.5pt;">' . s(get_string('discount', 'local_payid')) . '</td>
+                <td width="40%" style="padding:5px 10px;text-align:right;color:#15803D;font-weight:bold;font-size:9.5pt;">- ' .
+                    s(catalog_manager::format_idr((float)$order->discount_amount, $order->currency)) . '</td>
+            </tr>';
+        }
+
+        $taxrow = '';
+        if (!empty($order->tax_amount) && (float)$order->tax_amount > 0) {
+            $rate = rtrim(rtrim(number_format((float)$order->tax_rate, 2), '0'), '.');
+            $taxrow = '<tr>
+                <td width="60%" style="padding:5px 10px;text-align:right;color:#475569;font-size:9.5pt;">' . s($taxlabel) . ' (' . $rate . '%)</td>
+                <td width="40%" style="padding:5px 10px;text-align:right;color:#182952;font-size:9.5pt;">' .
+                    s(catalog_manager::format_idr((float)$order->tax_amount, $order->currency)) . '</td>
+            </tr>';
+        }
+
+        $metahtml = '<strong>' . s(get_string('date')) . ':</strong> ' . s(userdate($order->timecreated, '%d %b %Y %H:%M')) . '<br>';
+        if (!empty($order->gateway)) {
+            $metahtml .= '<strong>' . s(get_string('gateway', 'local_payid')) . ':</strong> ' . s(strtoupper($order->gateway)) . '<br>';
+        }
+        if (!empty($order->timepaid)) {
+            $metahtml .= '<strong>' . s(get_string('paidat', 'local_payid')) . ':</strong> ' . s(userdate($order->timepaid, '%d %b %Y %H:%M'));
         }
 
         $html = '
-<table width="100%" cellpadding="4">
+<table width="100%" cellspacing="0" cellpadding="12" style="background-color:#182952;color:#FFFFFF;">
   <tr>
-    <td width="60%">
-      <h2 style="margin:0;color:#0d6efd;">' . s($companyname) . '</h2>
-      <span style="color:#6c757d;font-size:9pt;">' . nl2br(s($companyaddress)) . '</span>
+    <td width="62%" style="vertical-align:middle;">
+      <div style="font-size:16pt;font-weight:bold;color:#FFFFFF;">' . s($companyname) . '</div>
+      ' . ($companyaddress ? '<div style="font-size:8.5pt;color:#CBD5E1;margin-top:4px;">' . nl2br(s($companyaddress)) . '</div>' : '') . '
     </td>
-    <td width="40%" align="right">
-      <h2 style="margin:0;">INVOICE</h2>
-      <strong>#' . s($order->order_number) . '</strong><br>
-      <span style="font-size:9pt;color:#6c757d;">' . s(userdate($order->timecreated)) . '</span><br>
-      <span style="font-weight:bold;color:' . $statuscolor . ';">' . s(strtoupper($statuslabel)) . '</span>
+    <td width="38%" align="right" style="vertical-align:middle;">
+      <div style="font-size:18pt;font-weight:bold;letter-spacing:1px;color:#13C2C2;">INVOICE</div>
+      <div style="font-size:10pt;font-weight:bold;color:#FFFFFF;">#' . s($order->order_number) . '</div>
+      <div style="margin-top:6px;">
+        <span style="background-color:' . $statusbg . ';color:' . $statustxt . ';font-size:8pt;font-weight:bold;padding:3px 8px;">&nbsp;&nbsp;' . s($statuslabel) . '&nbsp;&nbsp;</span>
+      </div>
     </td>
   </tr>
 </table>
-<hr>
-<table width="100%" cellpadding="4">
+<table width="100%" cellspacing="0" cellpadding="0">
+  <tr><td height="4" style="background-color:#13C2C2;font-size:1pt;line-height:4px;">&nbsp;</td></tr>
+</table>
+<br><br>
+<table width="100%" cellspacing="0" cellpadding="10">
   <tr>
-    <td width="60%">
-      <strong>' . s(get_string('billedto', 'local_payid')) . ':</strong><br>
-      ' . s(fullname($buyer)) . '<br>
-      ' . s($buyer->email) . $b2bhtml . '
+    <td width="54%" style="background-color:#F8FAFC;border-left:3px solid #13C2C2;vertical-align:top;font-size:9.5pt;color:#334155;">
+      <div style="font-size:8pt;font-weight:bold;color:#64748B;text-transform:uppercase;">' . s(get_string('billedto', 'local_payid')) . '</div>
+      <div style="font-size:11pt;font-weight:bold;color:#182952;margin-top:3px;">' . s(fullname($buyer)) . '</div>
+      <div style="color:#475569;">' . s($buyer->email) . $b2bhtml . '</div>
     </td>
-    <td width="40%" align="right">
-      ' . ($order->gateway ? '<strong>' . s(get_string('gateway', 'local_payid')) . ':</strong> ' . s(strtoupper($order->gateway)) . '<br>' : '') . '
-      ' . ($order->timepaid ? '<strong>' . s(get_string('paidat', 'local_payid')) . ':</strong> ' . s(userdate($order->timepaid)) : '') . '
+    <td width="4%">&nbsp;</td>
+    <td width="42%" style="background-color:#FDF6E3;border-left:3px solid #D97236;vertical-align:top;font-size:9pt;color:#334155;">
+      <div style="font-size:8pt;font-weight:bold;color:#9A3412;text-transform:uppercase;">' . s(get_string('orderstatus', 'local_payid')) . '</div>
+      <div style="margin-top:4px;line-height:1.6;">' . $metahtml . '</div>
     </td>
   </tr>
 </table>
 <br><br>
-<table width="100%" cellspacing="0" cellpadding="6" style="border-collapse:collapse;">
+<table width="100%" cellspacing="0" cellpadding="8" style="border-collapse:collapse;font-size:9.5pt;">
   <thead>
-    <tr style="background-color:#f8f9fa;font-weight:bold;">
-      <th width="60%" style="border:1px solid #dee2e6;text-align:left;">' . s(get_string('product', 'local_payid')) . '</th>
-      <th width="15%" style="border:1px solid #dee2e6;text-align:center;">Qty</th>
-      <th width="25%" style="border:1px solid #dee2e6;text-align:right;">' . s(get_string('price', 'local_payid')) . '</th>
+    <tr style="background-color:#182952;color:#FFFFFF;font-weight:bold;">
+      <th width="52%" style="text-align:left;padding:9px 10px;">' . s(get_string('product', 'local_payid')) . '</th>
+      <th width="10%" style="text-align:center;padding:9px 6px;">Qty</th>
+      <th width="19%" style="text-align:right;padding:9px 8px;">' . s(get_string('price', 'local_payid')) . '</th>
+      <th width="19%" style="text-align:right;padding:9px 10px;">' . s(get_string('subtotal', 'local_payid')) . '</th>
     </tr>
   </thead>
   <tbody>' . $rows . '</tbody>
 </table>
 <br>
-<table width="100%" cellpadding="4">
+<table width="100%" cellspacing="0" cellpadding="0">
   <tr>
-    <td colspan="2" width="75%" style="text-align:right;padding:4px;">' . s(get_string('subtotal', 'local_payid')) . ':</td>
-    <td width="25%" style="text-align:right;padding:4px;">' . s(catalog_manager::format_idr((float)$order->subtotal, $order->currency)) . '</td>
+    <td width="48%" style="vertical-align:bottom;font-size:8.5pt;color:#64748B;padding-right:10px;">
+      ' . ($ispaid ? '<div style="color:#15803D;font-weight:bold;font-size:9pt;">&#10003; ' . s($statuslabel) . '</div>' : '') . '
+      <div>' . s($companyname) . ' &bull; ' . s($order->order_number) . '</div>
+    </td>
+    <td width="52%">
+      <table width="100%" cellspacing="0" cellpadding="5" style="background-color:#F8FAFC;border:1px solid #E2E8F0;">
+        <tr>
+          <td width="60%" style="padding:6px 10px;text-align:right;color:#475569;font-size:9.5pt;">' . s(get_string('subtotal', 'local_payid')) . '</td>
+          <td width="40%" style="padding:6px 10px;text-align:right;color:#182952;font-weight:bold;font-size:9.5pt;">' . s(catalog_manager::format_idr((float)$order->subtotal, $order->currency)) . '</td>
+        </tr>
+        ' . $discountrow . $taxrow . '
+        <tr style="background-color:#182952;color:#FFFFFF;">
+          <td width="60%" style="padding:9px 10px;text-align:right;font-size:11pt;font-weight:bold;color:#FFFFFF;">' . s(get_string('total', 'local_payid')) . '</td>
+          <td width="40%" style="padding:9px 10px;text-align:right;font-size:11pt;font-weight:bold;color:#F5B942;">' . s(catalog_manager::format_idr((float)$order->total_amount, $order->currency)) . '</td>
+        </tr>
+      </table>
+    </td>
   </tr>
-  ' . $discountrow . $taxrow . '
-  <tr>
-    <td colspan="2" style="text-align:right;padding:6px;font-size:12pt;font-weight:bold;border-top:1px solid #212529;">' . s(get_string('total', 'local_payid')) . ':</td>
-    <td style="text-align:right;padding:6px;font-size:12pt;font-weight:bold;border-top:1px solid #212529;color:#0d6efd;">' . s(catalog_manager::format_idr((float)$order->total_amount, $order->currency)) . '</td>
-  </tr>
-</table>';
+</table>
+<br><br>
+<div style="border-top:1px solid #E2E8F0;padding-top:8px;text-align:center;font-size:8pt;color:#94A3B8;">
+  This invoice was generated electronically by ' . s($companyname) . ' and is valid without a physical signature.
+</div>';
 
         $pdf->writeHTML($html, true, false, true, false, '');
         return $pdf;

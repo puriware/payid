@@ -444,3 +444,4 @@ $string['removeimage'] = 'Remove current image';
 $string['planscope_all_label'] = 'Unlimited access to all active courses';
 $string['planscope_categories_label'] = 'Access to selected categories ({$a} courses)';
 $string['planscope_courses_label'] = 'Access to {$a} selected courses';
+$string['type_subscription'] = 'Subscription';
