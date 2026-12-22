@@ -115,6 +115,50 @@ if ($hassiteconfig ||
             get_string('attach_pdf_invoice_desc', 'local_payid'),
             1
         ));
+
+        // Subscription & Membership Settings (v2.3.0).
+        $settings->add(new admin_setting_heading(
+            'local_payid/sub_heading',
+            get_string('sub_settings_heading', 'local_payid'),
+            get_string('sub_settings_heading_desc', 'local_payid')
+        ));
+        $settings->add(new admin_setting_configcheckbox(
+            'local_payid/sub_enable_trial',
+            get_string('sub_enable_trial', 'local_payid'),
+            get_string('sub_enable_trial_desc', 'local_payid'),
+            0
+        ));
+        $settings->add(new admin_setting_configselect(
+            'local_payid/sub_switch_policy',
+            get_string('sub_switch_policy', 'local_payid'),
+            get_string('sub_switch_policy_desc', 'local_payid'),
+            'stack',
+            [
+                'stack' => get_string('sub_switch_stack', 'local_payid'),
+                'prorate' => get_string('sub_switch_prorate', 'local_payid'),
+                'immediate' => get_string('sub_switch_immediate', 'local_payid'),
+            ]
+        ));
+        $settings->add(new admin_setting_configtext(
+            'local_payid/sub_renewal_days_before',
+            get_string('sub_renewal_days_before', 'local_payid'),
+            get_string('sub_renewal_days_before_desc', 'local_payid'),
+            '5',
+            PARAM_INT
+        ));
+        $settings->add(new admin_setting_configtext(
+            'local_payid/sub_default_grace_days',
+            get_string('sub_default_grace_days', 'local_payid'),
+            get_string('sub_default_grace_days_desc', 'local_payid'),
+            '3',
+            PARAM_INT
+        ));
+        $settings->add(new admin_setting_configcheckbox(
+            'local_payid/sub_enable_autodebit',
+            get_string('sub_enable_autodebit', 'local_payid'),
+            get_string('sub_enable_autodebit_desc', 'local_payid'),
+            0
+        ));
     }
     $ADMIN->add('local_payid_cat', $settings);
 
@@ -153,6 +197,18 @@ if ($hassiteconfig ||
         'local_payid_affiliates',
         get_string('manageaffiliates', 'local_payid'),
         new moodle_url('/local/payid/manage/affiliates.php'),
+        'local/payid:manageorders'
+    ));
+    $ADMIN->add('local_payid_cat', new admin_externalpage(
+        'local_payid_plans',
+        get_string('admin_plans', 'local_payid'),
+        new moodle_url('/local/payid/admin_plans.php'),
+        'local/payid:manageproducts'
+    ));
+    $ADMIN->add('local_payid_cat', new admin_externalpage(
+        'local_payid_subscriptions',
+        get_string('admin_subscriptions', 'local_payid'),
+        new moodle_url('/local/payid/admin_subscriptions.php'),
         'local/payid:manageorders'
     ));
 }

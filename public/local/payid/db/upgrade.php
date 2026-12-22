@@ -91,5 +91,86 @@ function xmldb_local_payid_upgrade(int $oldversion): bool {
         upgrade_plugin_savepoint(true, 2026122201, 'local', 'payid');
     }
 
+    if ($oldversion < 2026122300) {
+        // 1. Create local_payid_plans table.
+        $plantable = new xmldb_table('local_payid_plans');
+        if (!$dbman->table_exists($plantable)) {
+            $plantable->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+            $plantable->add_field('code', XMLDB_TYPE_CHAR, '64', null, XMLDB_NOTNULL, null, null);
+            $plantable->add_field('name', XMLDB_TYPE_CHAR, '255', null, XMLDB_NOTNULL, null, null);
+            $plantable->add_field('description', XMLDB_TYPE_TEXT, null, null, null, null, null);
+            $plantable->add_field('descriptionformat', XMLDB_TYPE_INTEGER, '4', null, XMLDB_NOTNULL, null, '1');
+            $plantable->add_field('scope_type', XMLDB_TYPE_CHAR, '24', null, XMLDB_NOTNULL, null, 'all_courses');
+            $plantable->add_field('scope_ids', XMLDB_TYPE_TEXT, null, null, null, null, null);
+            $plantable->add_field('auto_enroll_new', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '1');
+            $plantable->add_field('price', XMLDB_TYPE_NUMBER, '12, 2', null, XMLDB_NOTNULL, null, '0');
+            $plantable->add_field('compare_price', XMLDB_TYPE_NUMBER, '12, 2', null, null, null, null);
+            $plantable->add_field('currency', XMLDB_TYPE_CHAR, '3', null, XMLDB_NOTNULL, null, 'IDR');
+            $plantable->add_field('accountid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $plantable->add_field('billing_interval', XMLDB_TYPE_CHAR, '16', null, XMLDB_NOTNULL, null, 'month');
+            $plantable->add_field('billing_interval_count', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '1');
+            $plantable->add_field('trial_days', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $plantable->add_field('grace_days', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '3');
+            $plantable->add_field('roleid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $plantable->add_field('featured', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0');
+            $plantable->add_field('sortorder', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $plantable->add_field('status', XMLDB_TYPE_CHAR, '16', null, XMLDB_NOTNULL, null, 'active');
+            $plantable->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $plantable->add_field('timemodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $plantable->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+            $plantable->add_key('code_uq', XMLDB_KEY_UNIQUE, ['code']);
+            $plantable->add_index('status_idx', XMLDB_INDEX_NOTUNIQUE, ['status']);
+            $dbman->create_table($plantable);
+        }
+
+        // 2. Create local_payid_subscriptions table.
+        $subtable = new xmldb_table('local_payid_subscriptions');
+        if (!$dbman->table_exists($subtable)) {
+            $subtable->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+            $subtable->add_field('userid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+            $subtable->add_field('planid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+            $subtable->add_field('status', XMLDB_TYPE_CHAR, '24', null, XMLDB_NOTNULL, null, 'active');
+            $subtable->add_field('billing_mode', XMLDB_TYPE_CHAR, '16', null, XMLDB_NOTNULL, null, 'managed');
+            $subtable->add_field('gateway', XMLDB_TYPE_CHAR, '32', null, null, null, null);
+            $subtable->add_field('gateway_sub_id', XMLDB_TYPE_CHAR, '128', null, null, null, null);
+            $subtable->add_field('gateway_customer_id', XMLDB_TYPE_CHAR, '128', null, null, null, null);
+            $subtable->add_field('current_period_start', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $subtable->add_field('current_period_end', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $subtable->add_field('grace_end', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $subtable->add_field('cancel_at_period_end', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0');
+            $subtable->add_field('timecancelled', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $subtable->add_field('last_orderid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $subtable->add_field('pending_renewal_orderid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $subtable->add_field('renewal_count', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $subtable->add_field('auto_invoice', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '1');
+            $subtable->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $subtable->add_field('timemodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $subtable->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+            $subtable->add_key('userid_fk', XMLDB_KEY_FOREIGN, ['userid'], 'user', ['id']);
+            $subtable->add_key('planid_fk', XMLDB_KEY_FOREIGN, ['planid'], 'local_payid_plans', ['id']);
+            $subtable->add_index('user_status_idx', XMLDB_INDEX_NOTUNIQUE, ['userid', 'status']);
+            $subtable->add_index('status_period_idx', XMLDB_INDEX_NOTUNIQUE, ['status', 'current_period_end']);
+            $subtable->add_index('gw_sub_idx', XMLDB_INDEX_NOTUNIQUE, ['gateway_sub_id']);
+            $dbman->create_table($subtable);
+        }
+
+        // 3. Create local_payid_sub_events table.
+        $evtable = new xmldb_table('local_payid_sub_events');
+        if (!$dbman->table_exists($evtable)) {
+            $evtable->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+            $evtable->add_field('subscriptionid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+            $evtable->add_field('userid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+            $evtable->add_field('event_type', XMLDB_TYPE_CHAR, '32', null, XMLDB_NOTNULL, null, null);
+            $evtable->add_field('details', XMLDB_TYPE_TEXT, null, null, null, null, null);
+            $evtable->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $evtable->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+            $evtable->add_key('subid_fk', XMLDB_KEY_FOREIGN, ['subscriptionid'], 'local_payid_subscriptions', ['id']);
+            $evtable->add_index('sub_event_idx', XMLDB_INDEX_NOTUNIQUE, ['subscriptionid', 'event_type']);
+            $dbman->create_table($evtable);
+        }
+
+        upgrade_plugin_savepoint(true, 2026122300, 'local', 'payid');
+    }
+
     return true;
 }

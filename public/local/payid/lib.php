@@ -79,6 +79,20 @@ function local_payid_extend_navigation(global_navigation $navigation): void {
         null,
         'local_payid_orders'
     );
+    $root->add(
+        get_string('membershipplans', 'local_payid'),
+        new moodle_url('/local/payid/plans.php'),
+        navigation_node::TYPE_CUSTOM,
+        null,
+        'local_payid_plans'
+    );
+    $root->add(
+        get_string('mysubscriptions', 'local_payid'),
+        new moodle_url('/local/payid/subscriptions.php'),
+        navigation_node::TYPE_CUSTOM,
+        null,
+        'local_payid_subscriptions'
+    );
 
     global $DB;
     if ($DB->get_manager()->table_exists('local_payid_affiliates') &&

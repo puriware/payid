@@ -358,7 +358,10 @@ class order_manager {
             $transaction = $DB->start_delegated_transaction();
 
             $enrolledcourses = [];
-            if (($order->order_type ?? 'personal') === 'corporate_seats') {
+            $ordertype = $order->order_type ?? 'personal';
+            if (in_array($ordertype, ['subscription', 'subscription_renewal', 'subscription_switch'], true)) {
+                $enrolledcourses = subscription_manager::activate_or_renew_from_order($order, $gateway);
+            } else if ($ordertype === 'corporate_seats') {
                 // Auto-generate single-use enrolment vouchers for corporate seat buyers.
                 foreach ($items as $item) {
                     $batch = voucher_manager::generate_batch([

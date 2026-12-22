@@ -239,6 +239,74 @@ class enrol_payid_plugin extends enrol_plugin {
     }
 
     /**
+     * Enrol or update a user's subscription enrolment with an exact target end timestamp.
+     * Never downgrades an existing active lifetime enrolment or longer expiry.
+     *
+     * @param int $courseid
+     * @param int $userid
+     * @param int $targettimeend Exact period+grace end timestamp
+     * @param int|null $roleid
+     * @return array{action: string, timestart: int, timeend: int, enrolid: int}
+     */
+    public function set_subscription_enrolment(
+        int $courseid,
+        int $userid,
+        int $targettimeend,
+        ?int $roleid = null
+    ): array {
+        global $DB;
+
+        $instance = $this->get_or_create_instance($courseid);
+        $targetroleid = $roleid ?: (int)$instance->roleid;
+        if (!$targetroleid) {
+            $studentroles = get_archetype_roles('student');
+            $student = reset($studentroles);
+            $targetroleid = $student ? (int)$student->id : 5;
+        }
+
+        $now = time();
+        $existing = $DB->get_record('user_enrolments', [
+            'enrolid' => $instance->id,
+            'userid' => $userid,
+        ]);
+
+        $action = $existing ? 'sync' : 'enrol';
+        $timestart = ($existing && !empty($existing->timestart) && (int)$existing->timestart < $now)
+            ? (int)$existing->timestart
+            : $now;
+
+        if ($existing && (int)$existing->timeend === 0 && (int)$existing->status === ENROL_USER_ACTIVE) {
+            // Preserve existing active lifetime enrolment.
+            $timeend = 0;
+        } else if ($existing && (int)$existing->timeend > $targettimeend && (int)$existing->status === ENROL_USER_ACTIVE) {
+            // Preserve longer standalone enrolment.
+            $timeend = (int)$existing->timeend;
+        } else {
+            $timeend = max($now, $targettimeend);
+        }
+
+        $this->enrol_user($instance, $userid, $targetroleid, $timestart, $timeend, ENROL_USER_ACTIVE);
+
+        return [
+            'action' => $action,
+            'timestart' => $timestart,
+            'timeend' => $timeend,
+            'enrolid' => (int)$instance->id,
+        ];
+    }
+
+    /**
+     * Alias to suspend a user's enrolment in a course (used by subscription expiry).
+     *
+     * @param int $courseid
+     * @param int $userid
+     * @return bool
+     */
+    public function suspend_user_enrolment(int $courseid, int $userid): bool {
+        return $this->suspend_user_course($courseid, $userid);
+    }
+
+    /**
      * Suspend a user's enrolment in a course (used for refunds or manual revoke).
      *
      * @param int $courseid

@@ -24,11 +24,11 @@
 
 defined('MOODLE_INTERNAL') || die();
 
-$plugin->version   = 2026122202;
+$plugin->version   = 2026122300;
 $plugin->requires  = 2026100200; // Moodle 5.3+.
 $plugin->component = 'local_payid';
 $plugin->maturity  = MATURITY_STABLE;
-$plugin->release   = '2.2.0';
+$plugin->release   = '2.3.0';
 $plugin->dependencies = [
-    'enrol_payid' => 2026122100,
+    'enrol_payid' => 2026122300,
 ];
