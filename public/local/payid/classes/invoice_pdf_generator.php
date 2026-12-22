@@ -112,18 +112,11 @@ class invoice_pdf_generator {
         $pdf->SetFont('helvetica', '', 10);
         $pdf->AddPage();
 
-        // Prepare local temp path for logo if available (supports PNG/JPG/GIF/SVG).
-        $logohtml = '';
+        // Prepare logo metadata (rendered via native TCPDF ImageSVG/Image using '@' in-memory data to avoid path issues).
         $logofile = self::resolve_logo_file();
-        if ($logofile) {
-            $ext = strtolower(pathinfo($logofile->get_filename(), PATHINFO_EXTENSION));
-            if (in_array($ext, ['png', 'jpg', 'jpeg', 'gif', 'svg'], true)) {
-                $tempdir = make_request_directory();
-                $logopath = $tempdir . '/logo.' . $ext;
-                $logofile->copy_content_to($logopath);
-                $logohtml = '<img src="' . $logopath . '" height="36" /><br>';
-            }
-        }
+        $logoext = $logofile ? strtolower(pathinfo($logofile->get_filename(), PATHINFO_EXTENSION)) : '';
+        $haslogo = ($logofile && in_array($logoext, ['png', 'jpg', 'jpeg', 'gif', 'svg'], true));
+        $logospacer = $haslogo ? '<div style="height:13mm;line-height:13mm;">&nbsp;</div>' : '';
 
         $ispaid = ($order->status === 'paid');
         $statuslabel = strtoupper(get_string('status_' . $order->status, 'local_payid'));
@@ -190,8 +183,8 @@ class invoice_pdf_generator {
 <table width="100%" cellspacing="0" cellpadding="10" style="font-family:helvetica;">
   <tr>
     <td width="60%" style="vertical-align:top;">
-      ' . $logohtml . '
-      <div style="font-size:14pt;font-weight:bold;color:#182952;margin-top:4px;">' . s($companyname) . '</div>
+      ' . $logospacer . '
+      <div style="font-size:14pt;font-weight:bold;color:#182952;margin-top:2px;">' . s($companyname) . '</div>
       ' . ($companyaddress ? '<div style="font-size:8.5pt;color:#64748B;line-height:1.45;">' . nl2br(s($companyaddress)) . '</div>' : '') . '
     </td>
     <td width="40%" align="right" style="vertical-align:top;">
@@ -261,6 +254,21 @@ class invoice_pdf_generator {
 </div>';
 
         $pdf->writeHTML($html, true, false, true, false, '');
+
+        // Overlay brand logo cleanly at top-left using in-memory '@' content (immune to TCPDF path rewriting).
+        if ($haslogo) {
+            try {
+                $raw = $logofile->get_content();
+                if ($logoext === 'svg') {
+                    $pdf->ImageSVG('@' . $raw, 17, 19, 44, 12, '', '', '', 0, false);
+                } else {
+                    $pdf->Image('@' . $raw, 17, 19, 0, 12);
+                }
+            } catch (\Throwable $e) {
+                // Non-fatal: invoice still downloads cleanly if logo cannot be parsed by TCPDF.
+            }
+        }
+
         return $pdf;
     }
 
