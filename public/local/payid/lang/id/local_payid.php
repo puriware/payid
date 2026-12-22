@@ -429,3 +429,6 @@ $string['prorationcredit'] = 'Termasuk kredit prorata {$a} dari paket Anda saat 
 $string['enableautodebit'] = 'Aktifkan Auto-Debit';
 $string['autodebitenabled'] = 'Penagihan auto-debit recurring berhasil diaktifkan.';
 $string['autodebitunavailable'] = 'Auto-debit belum diaktifkan atau belum dikonfigurasi pada akun pembayaran ini.';
+$string['planimage'] = 'Gambar Sampul Paket';
+$string['planimage_help'] = 'Disarankan rasio 16:9 (JPG, PNG, atau WebP) untuk ditampilkan pada bagian atas kartu paket membership.';
+$string['removeimage'] = 'Hapus gambar saat ini';

@@ -92,10 +92,18 @@ if (empty($plans)) {
 
         $cardcls = $featured ? 'border-primary shadow' : 'border shadow-sm';
         echo '<div class="col-12 col-md-6 col-lg-4">';
-        echo '<div class="card h-100 rounded-4 position-relative ' . $cardcls . '" style="border-top:4px solid ' . ($featured ? '#F5B942' : '#13C2C2') . ';">';
-        if ($featured) {
-            echo '<span class="badge rounded-pill position-absolute top-0 end-0 m-3 text-white" style="background:#D97236;">BEST VALUE</span>';
+        echo '<div class="card h-100 rounded-4 position-relative overflow-hidden ' . $cardcls . '" style="border-top:4px solid ' . ($featured ? '#F5B942' : '#13C2C2') . ';">';
+        echo '<div class="position-relative" style="aspect-ratio:16/9;overflow:hidden;background:linear-gradient(135deg,#182952 0%,#243b6b 65%,#13C2C2 100%);">';
+        if (!empty($plan->imageurl)) {
+            echo '<img src="' . s($plan->imageurl) . '" alt="' . s($plan->name) . '" class="w-100 h-100" style="object-fit:cover;" loading="lazy">';
+        } else {
+            echo '<div class="w-100 h-100 d-flex align-items-center justify-content-center" style="color:rgba(255,255,255,0.28);font-size:2.75rem;">'
+                . '<i class="fa fa-diamond" aria-hidden="true"></i></div>';
         }
+        if ($featured) {
+            echo '<span class="badge rounded-pill position-absolute top-0 end-0 m-3 text-white shadow-sm" style="background:#D97236;">BEST VALUE</span>';
+        }
+        echo '</div>';
         echo '<div class="card-body d-flex flex-column p-4">';
         echo '<h4 class="fw-bold mb-1">' . format_string($plan->name) . '</h4>';
         if (!empty($plan->description)) {

@@ -84,6 +84,7 @@ class subscription_manager {
         foreach ($plans as $p) {
             $p->courses = self::resolve_plan_courses($p);
             $p->coursecount = count($p->courses);
+            $p->imageurl = self::get_plan_image_url((int)$p->id);
         }
         return $plans;
     }
@@ -98,8 +99,87 @@ class subscription_manager {
         $plans = $DB->get_records('local_payid_plans', null, 'sortorder ASC, id DESC');
         foreach ($plans as $p) {
             $p->coursecount = count(self::resolve_plan_courses($p));
+            $p->imageurl = self::get_plan_image_url((int)$p->id);
         }
         return $plans;
+    }
+
+    /**
+     * Get the public pluginfile URL of a plan's cover image, or empty string if none uploaded.
+     *
+     * @param int $planid
+     * @return string
+     */
+    public static function get_plan_image_url(int $planid): string {
+        if ($planid <= 0) {
+            return '';
+        }
+        $fs = get_file_storage();
+        $context = \context_system::instance();
+        $files = $fs->get_area_files($context->id, 'local_payid', 'planimage', $planid, 'itemid, filepath, filename', false);
+        if (empty($files)) {
+            return '';
+        }
+        $file = reset($files);
+        return \moodle_url::make_pluginfile_url(
+            $file->get_contextid(),
+            $file->get_component(),
+            $file->get_filearea(),
+            $file->get_itemid(),
+            $file->get_filepath(),
+            $file->get_filename()
+        )->out(false);
+    }
+
+    /**
+     * Save or replace a plan's cover image via Moodle File API.
+     *
+     * @param int $planid
+     * @param array $fileinfo Entry from $_FILES['planimage']
+     * @return bool
+     */
+    public static function save_plan_image(int $planid, array $fileinfo): bool {
+        if ($planid <= 0 || empty($fileinfo['tmp_name']) || (int)($fileinfo['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+            return false;
+        }
+        $ext = strtolower(pathinfo((string)($fileinfo['name'] ?? ''), PATHINFO_EXTENSION));
+        if (!in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'gif'], true)) {
+            return false;
+        }
+        $imginfo = @getimagesize($fileinfo['tmp_name']);
+        if ($imginfo === false) {
+            return false;
+        }
+
+        $fs = get_file_storage();
+        $context = \context_system::instance();
+        $fs->delete_area_files($context->id, 'local_payid', 'planimage', $planid);
+
+        $filename = 'plan_' . $planid . '_' . time() . '.' . $ext;
+        $fs->create_file_from_pathname([
+            'contextid' => $context->id,
+            'component' => 'local_payid',
+            'filearea' => 'planimage',
+            'itemid' => $planid,
+            'filepath' => '/',
+            'filename' => $filename,
+        ], $fileinfo['tmp_name']);
+
+        return true;
+    }
+
+    /**
+     * Delete a plan's uploaded cover image.
+     *
+     * @param int $planid
+     */
+    public static function delete_plan_image(int $planid): void {
+        if ($planid <= 0) {
+            return;
+        }
+        $fs = get_file_storage();
+        $context = \context_system::instance();
+        $fs->delete_area_files($context->id, 'local_payid', 'planimage', $planid);
     }
 
     /**

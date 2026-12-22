@@ -69,7 +69,13 @@ if ($action === 'save' && confirm_sesskey()) {
         'sortorder' => optional_param('sortorder', 0, PARAM_INT),
         'status' => optional_param('status', 'active', PARAM_ALPHA),
     ];
-    subscription_manager::save_plan($data);
+    $savedid = subscription_manager::save_plan($data);
+    if (optional_param('remove_image', 0, PARAM_INT)) {
+        subscription_manager::delete_plan_image($savedid);
+    }
+    if (!empty($_FILES['planimage']['tmp_name'])) {
+        subscription_manager::save_plan_image($savedid, $_FILES['planimage']);
+    }
     redirect(new moodle_url('/local/payid/admin_plans.php'), get_string('plansaved', 'local_payid'), null, \core\output\notification::NOTIFY_SUCCESS);
 }
 
@@ -79,6 +85,7 @@ if ($action === 'archive' && $editid > 0 && confirm_sesskey()) {
 }
 
 $editing = ($editid > 0) ? $DB->get_record('local_payid_plans', ['id' => $editid]) : null;
+$editingimage = $editing ? subscription_manager::get_plan_image_url((int)$editing->id) : '';
 $selectedscope = $editing ? (json_decode((string)$editing->scope_ids, true) ?: []) : [];
 
 $accounts = $DB->get_records('payment_accounts', ['archived' => 0], 'name ASC');
@@ -98,7 +105,7 @@ echo '</div>';
 // Plan Create / Edit Form.
 echo '<div class="card shadow-sm border-0 rounded-4 mb-4"><div class="card-body p-4">';
 echo '<h5 class="fw-bold mb-3">' . ($editing ? get_string('editplan', 'local_payid') : get_string('createplan', 'local_payid')) . '</h5>';
-echo '<form method="post" action="' . (new moodle_url('/local/payid/admin_plans.php'))->out(false) . '">';
+echo '<form method="post" enctype="multipart/form-data" action="' . (new moodle_url('/local/payid/admin_plans.php'))->out(false) . '">';
 echo '<input type="hidden" name="sesskey" value="' . sesskey() . '">';
 echo '<input type="hidden" name="action" value="save">';
 echo '<input type="hidden" name="id" value="' . ($editing ? (int)$editing->id : 0) . '">';
@@ -182,8 +189,20 @@ foreach ($courses as $c) {
 }
 echo '</select></div>';
 
-echo '<div class="col-12"><label class="form-label fw-semibold">' . get_string('description') . '</label>';
-echo '<textarea name="description" class="form-control" rows="2">' . s($editing->description ?? '') . '</textarea></div>';
+echo '<div class="col-md-6"><label class="form-label fw-semibold">' . get_string('description') . '</label>';
+echo '<textarea name="description" class="form-control" rows="3">' . s($editing->description ?? '') . '</textarea></div>';
+
+echo '<div class="col-md-6"><label class="form-label fw-semibold">' . get_string('planimage', 'local_payid') . '</label>';
+echo '<input type="file" name="planimage" class="form-control" accept="image/png,image/jpeg,image/webp,image/gif">';
+echo '<div class="form-text">' . get_string('planimage_help', 'local_payid') . '</div>';
+if ($editingimage !== '') {
+    echo '<div class="d-flex align-items-center gap-3 mt-2">';
+    echo '<img src="' . s($editingimage) . '" alt="" style="height:56px;width:96px;object-fit:cover;border-radius:8px;border:1px solid #e2e8f0;">';
+    echo '<div class="form-check"><input class="form-check-input" type="checkbox" name="remove_image" value="1" id="removeimg">'
+        . '<label class="form-check-label small text-danger" for="removeimg">' . get_string('removeimage', 'local_payid') . '</label></div>';
+    echo '</div>';
+}
+echo '</div>';
 
 echo '</div>';
 echo '<div class="mt-3 d-flex gap-2">';
@@ -211,7 +230,11 @@ if (empty($plans)) {
         $badge = ($p->status === 'active') ? 'bg-success' : (($p->status === 'draft') ? 'bg-warning text-dark' : 'bg-secondary');
         $feat = !empty($p->featured) ? ' <span class="badge bg-info text-dark">BEST VALUE</span>' : '';
         echo '<tr>';
-        echo '<td><strong>' . format_string($p->name) . '</strong>' . $feat . '<div class="small text-muted">' . s($p->code) . '</div></td>';
+        echo '<td><div class="d-flex align-items-center gap-2">';
+        if (!empty($p->imageurl)) {
+            echo '<img src="' . s($p->imageurl) . '" alt="" style="width:52px;height:34px;object-fit:cover;border-radius:6px;flex-shrink:0;">';
+        }
+        echo '<div><strong>' . format_string($p->name) . '</strong>' . $feat . '<div class="small text-muted">' . s($p->code) . '</div></div></div></td>';
         echo '<td><strong>' . catalog_manager::format_idr((float)$p->price, $p->currency) . '</strong> <span class="small text-muted">'
             . subscription_manager::format_interval((int)$p->billing_interval_count, (string)$p->billing_interval) . '</span></td>';
         echo '<td>' . get_string('scope_' . $p->scope_type, 'local_payid') . ' <span class="badge bg-light text-dark border">' . (int)$p->coursecount . ' ' . get_string('courses') . '</span></td>';

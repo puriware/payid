@@ -438,3 +438,6 @@ $string['prorationcredit'] = 'Includes {$a} proration credit from your current p
 $string['enableautodebit'] = 'Enable Auto-Debit';
 $string['autodebitenabled'] = 'Auto-debit recurring billing has been enabled.';
 $string['autodebitunavailable'] = 'Auto-debit is not enabled or configured for this payment account.';
+$string['planimage'] = 'Plan Cover Image';
+$string['planimage_help'] = 'Recommended 16:9 image (JPG, PNG, or WebP) displayed at the top of the membership card.';
+$string['removeimage'] = 'Remove current image';

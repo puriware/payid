@@ -120,7 +120,7 @@ function local_payid_extend_navigation(global_navigation $navigation): void {
  * @return bool
  */
 function local_payid_pluginfile($course, $cm, $context, $filearea, $args, $forcedownload, array $options = []): bool {
-    if ($context->contextlevel !== CONTEXT_SYSTEM || $filearea !== 'productimage') {
+    if ($context->contextlevel !== CONTEXT_SYSTEM || !in_array($filearea, ['productimage', 'planimage'], true)) {
         return false;
     }
     $itemid = (int)array_shift($args);
