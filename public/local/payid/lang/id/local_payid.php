@@ -432,3 +432,6 @@ $string['autodebitunavailable'] = 'Auto-debit belum diaktifkan atau belum dikonf
 $string['planimage'] = 'Gambar Sampul Paket';
 $string['planimage_help'] = 'Disarankan rasio 16:9 (JPG, PNG, atau WebP) untuk ditampilkan pada bagian atas kartu paket membership.';
 $string['removeimage'] = 'Hapus gambar saat ini';
+$string['planscope_all_label'] = 'Akses penuh ke seluruh kursus aktif';
+$string['planscope_categories_label'] = 'Akses kategori pilihan ({$a} kursus)';
+$string['planscope_courses_label'] = 'Akses {$a} kursus pilihan';

@@ -441,3 +441,6 @@ $string['autodebitunavailable'] = 'Auto-debit is not enabled or configured for t
 $string['planimage'] = 'Plan Cover Image';
 $string['planimage_help'] = 'Recommended 16:9 image (JPG, PNG, or WebP) displayed at the top of the membership card.';
 $string['removeimage'] = 'Remove current image';
+$string['planscope_all_label'] = 'Unlimited access to all active courses';
+$string['planscope_categories_label'] = 'Access to selected categories ({$a} courses)';
+$string['planscope_courses_label'] = 'Access to {$a} selected courses';

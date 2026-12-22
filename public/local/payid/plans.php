@@ -120,8 +120,13 @@ if (empty($plans)) {
         }
         echo '</div>';
 
+        $scopelabel = match ($plan->scope_type) {
+            'all_courses' => get_string('planscope_all_label', 'local_payid'),
+            'categories' => get_string('planscope_categories_label', 'local_payid', (int)$plan->coursecount),
+            default => get_string('planscope_courses_label', 'local_payid', (int)$plan->coursecount),
+        };
         echo '<ul class="list-unstyled small mb-4 flex-grow-1">';
-        echo '<li class="mb-2"><i class="fa fa-check-circle text-success me-2"></i>' . get_string('scope_' . $plan->scope_type, 'local_payid') . ' (' . (int)$plan->coursecount . ' ' . get_string('courses') . ')</li>';
+        echo '<li class="mb-2"><i class="fa fa-check-circle text-success me-2"></i>' . $scopelabel . '</li>';
         if (!empty($plan->auto_enroll_new)) {
             echo '<li class="mb-2"><i class="fa fa-check-circle text-success me-2"></i>' . get_string('includesnewcourses', 'local_payid') . '</li>';
         }
