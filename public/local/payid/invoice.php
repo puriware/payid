@@ -76,12 +76,14 @@ if ($paidnotice && $order->status === 'paid') {
 
 $companyname = get_config('local_payid', 'companyname') ?: $SITE->fullname;
 $companyaddress = get_config('local_payid', 'companyaddress') ?: '';
+$logourl = \local_payid\invoice_pdf_generator::resolve_logo_url();
 
 echo html_writer::start_div('card shadow-sm payid-invoice');
 echo html_writer::start_div('card-body p-4');
 
 echo html_writer::start_div('d-flex justify-content-between flex-wrap mb-4');
 echo html_writer::div(
+    ($logourl ? '<img src="' . s($logourl) . '" alt="' . s($companyname) . '" style="max-height:42px;margin-bottom:8px;"><br>' : '') .
     html_writer::tag('h3', format_string($companyname), ['class' => 'mb-1']) .
     ($companyaddress ? html_writer::tag('div', nl2br(s($companyaddress)), ['class' => 'text-muted small']) : '')
 );
