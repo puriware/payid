@@ -224,6 +224,7 @@ class subscription_manager {
             'name' => trim((string)$data->name),
             'description' => (string)($data->description ?? ''),
             'descriptionformat' => (int)($data->descriptionformat ?? FORMAT_HTML),
+            'description_id' => (string)($data->description_id ?? ''),
             'scope_type' => in_array($data->scope_type ?? 'all_courses', ['all_courses', 'categories', 'courses'], true)
                 ? $data->scope_type
                 : 'all_courses',
@@ -305,6 +306,7 @@ class subscription_manager {
             'name' => (string)$product->name,
             'description' => (string)($product->description ?? ''),
             'descriptionformat' => (int)($product->descriptionformat ?? FORMAT_HTML),
+            'description_id' => (string)($product->description_id ?? ''),
             'scope_type' => 'courses',
             'scope_ids' => array_values(array_unique(array_filter(array_map('intval', $courseids)))),
             'auto_enroll_new' => 0,

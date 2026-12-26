@@ -52,8 +52,11 @@ class product_form extends \moodleform {
         $mform->setType('name', PARAM_TEXT);
         $mform->addRule('name', get_string('required'), 'required', null, 'client');
 
-        $mform->addElement('editor', 'description_editor', get_string('description'));
+        $mform->addElement('editor', 'description_editor', get_string('description_en', 'local_payid'));
         $mform->setType('description_editor', PARAM_RAW);
+
+        $mform->addElement('editor', 'description_id_editor', get_string('description_id', 'local_payid'));
+        $mform->setType('description_id_editor', PARAM_RAW);
 
         $mform->addElement('filemanager', 'coverimage', get_string('coverimage', 'local_payid'), null, [
             'subdirs' => 0,

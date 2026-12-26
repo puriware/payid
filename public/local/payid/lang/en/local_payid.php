@@ -464,4 +464,7 @@ $string['subinterval'] = 'Subscription Billing Cycle';
 $string['onetimeoption'] = 'One-Time Purchase';
 $string['subscriptionoption'] = 'Recurring Subscription';
 $string['subavailablebadge'] = 'Or subscribe {$a}';
+$string['onetimeavailablebadge'] = 'Or one-time {$a}';
 $string['invalidsubprice'] = 'Subscription price must be greater than 0.';
+$string['description_en'] = 'Description (English / Default)';
+$string['description_id'] = 'Description (Bahasa Indonesia)';

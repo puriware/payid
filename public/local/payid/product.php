@@ -98,7 +98,7 @@ if ($imgurl) {
 echo html_writer::start_div('card mb-4');
 echo html_writer::start_div('card-body');
 echo html_writer::tag('h4', get_string('description'), ['class' => 'card-title']);
-echo format_text($product->description, $product->descriptionformat, ['context' => $context]);
+echo format_text(catalog_manager::get_localized_description($product), $product->descriptionformat, ['context' => $context]);
 echo html_writer::end_div();
 echo html_writer::end_div();
 
@@ -187,10 +187,17 @@ if ($owned || $activesub) {
     ]);
 
     if ($purchasemode === 'both' && $hassub) {
-        // Option 1: One-time purchase box.
+        // Option 1 (Prioritized): Recurring subscription box.
+        echo html_writer::start_div('border border-primary rounded p-3 mb-3 bg-light');
+        echo html_writer::div(get_string('subscriptionoption', 'local_payid'), 'small fw-semibold text-uppercase text-primary mb-1');
+        echo html_writer::div($subpriceformatted . ' ' . html_writer::span($subintervallabel, 'fs-6 fw-normal text-muted'), 'fs-4 fw-bold text-dark mb-2');
+        echo html_writer::link($subscribeurl, get_string('subscribenow', 'local_payid'), ['class' => 'btn btn-primary w-100']);
+        echo html_writer::end_div();
+
+        // Option 2: One-time purchase box.
         echo html_writer::start_div('border rounded p-3 mb-3');
         echo html_writer::div(get_string('onetimeoption', 'local_payid'), 'small fw-semibold text-uppercase text-muted mb-1');
-        echo html_writer::div($priceformatted, 'fs-4 fw-bold text-primary');
+        echo html_writer::div($priceformatted, 'fs-4 fw-bold text-dark');
         if (!empty($product->compare_price) && (float)$product->compare_price > (float)$product->price) {
             $pct = (int)round(((float)$product->compare_price - (float)$product->price) / (float)$product->compare_price * 100);
             echo html_writer::div(
@@ -200,15 +207,8 @@ if ($owned || $activesub) {
             );
         }
         echo html_writer::div(get_string('accessduration', 'local_payid') . ': ' . s($durationlabel), 'small text-muted mb-2');
-        echo html_writer::link($buynowurl, get_string('buynow', 'local_payid'), ['class' => 'btn btn-primary w-100 mb-2']);
-        echo html_writer::link($addurl, get_string('addtocart', 'local_payid'), ['class' => 'btn btn-outline-primary btn-sm w-100']);
-        echo html_writer::end_div();
-
-        // Option 2: Recurring subscription box.
-        echo html_writer::start_div('border border-primary rounded p-3 mb-3 bg-light');
-        echo html_writer::div(get_string('subscriptionoption', 'local_payid'), 'small fw-semibold text-uppercase text-primary mb-1');
-        echo html_writer::div($subpriceformatted . ' ' . html_writer::span($subintervallabel, 'fs-6 fw-normal text-muted'), 'fs-4 fw-bold text-dark mb-2');
-        echo html_writer::link($subscribeurl, get_string('subscribenow', 'local_payid'), ['class' => 'btn btn-dark w-100']);
+        echo html_writer::link($buynowurl, get_string('buynow', 'local_payid'), ['class' => 'btn btn-outline-primary w-100 mb-2']);
+        echo html_writer::link($addurl, get_string('addtocart', 'local_payid'), ['class' => 'btn btn-outline-secondary btn-sm w-100']);
         echo html_writer::end_div();
     } else if ($purchasemode === 'subscription' && $hassub) {
         echo html_writer::link($subscribeurl, get_string('subscribenow', 'local_payid'), ['class' => 'btn btn-primary w-100 mb-2']);
@@ -237,8 +237,8 @@ if ($owned || $activesub) {
 } else {
     if ($purchasemode === 'both' && $hassub) {
         echo html_writer::div(
-            html_writer::div(get_string('onetimeoption', 'local_payid') . ': <strong>' . $priceformatted . '</strong>', 'small mb-1') .
-            html_writer::div(get_string('subscriptionoption', 'local_payid') . ': <strong>' . $subpriceformatted . ' ' . $subintervallabel . '</strong>', 'small'),
+            html_writer::div(get_string('subscriptionoption', 'local_payid') . ': <strong>' . $subpriceformatted . ' ' . $subintervallabel . '</strong>', 'small mb-1') .
+            html_writer::div(get_string('onetimeoption', 'local_payid') . ': <strong>' . $priceformatted . '</strong>', 'small'),
             'border rounded p-2 mb-3 bg-light'
         );
     }

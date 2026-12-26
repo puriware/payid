@@ -121,8 +121,9 @@ if (empty($plans)) {
 
         echo '<div class="card-body d-flex flex-column p-4">';
         echo '<h4 class="fw-bold mb-1" style="color:#182952;">' . format_string($plan->name) . '</h4>';
-        if (!empty($plan->description)) {
-            echo '<div class="text-muted small mb-3">' . format_text($plan->description, $plan->descriptionformat) . '</div>';
+        $plandesc = catalog_manager::get_localized_description($plan);
+        if ($plandesc !== '') {
+            echo '<div class="text-muted small mb-3">' . format_text($plandesc, $plan->descriptionformat) . '</div>';
         }
 
         // Price block.

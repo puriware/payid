@@ -24,7 +24,7 @@
 
 defined('MOODLE_INTERNAL') || die();
 
-$plugin->version   = 2026122600;
+$plugin->version   = 2026122601;
 $plugin->requires  = 2026100200; // Moodle 5.3+.
 $plugin->component = 'local_payid';
 $plugin->maturity  = MATURITY_STABLE;

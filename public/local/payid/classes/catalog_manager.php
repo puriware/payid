@@ -302,6 +302,7 @@ class catalog_manager {
         $record->name = trim($data->name);
         $record->description = $data->description ?? '';
         $record->descriptionformat = $data->descriptionformat ?? FORMAT_HTML;
+        $record->description_id = $data->description_id ?? '';
         $record->type = (count($courseids) > 1) ? 'bundle' : ($data->type ?? 'single');
         $record->price = max(0, (float)$data->price);
         $record->compare_price = !empty($data->compare_price) ? (float)$data->compare_price : null;
@@ -537,5 +538,25 @@ class catalog_manager {
             $total = round($netamount + $taxamount, 2);
         }
         return ['rate' => $rate, 'amount' => $taxamount, 'total' => $total, 'label' => $label];
+    }
+
+    /**
+     * Resolve localized description (Bahasa Indonesia when UI language is 'id', else English/default)
+     * with automatic fallback so a filled description is never hidden.
+     *
+     * @param \stdClass $record Product or plan record having description and optional description_id
+     * @return string
+     */
+    public static function get_localized_description(\stdClass $record): string {
+        $en = (string)($record->description ?? '');
+        $id = (string)($record->description_id ?? '');
+        $hasen = (trim(strip_tags($en)) !== '');
+        $hasid = (trim(strip_tags($id)) !== '');
+
+        $lang = current_language();
+        if (str_starts_with($lang, 'id')) {
+            return $hasid ? $id : $en;
+        }
+        return $hasen ? $en : $id;
     }
 }

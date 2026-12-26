@@ -455,4 +455,7 @@ $string['subinterval'] = 'Siklus Tagihan Langganan';
 $string['onetimeoption'] = 'Beli Sekali Bayar';
 $string['subscriptionoption'] = 'Berlangganan Berkala';
 $string['subavailablebadge'] = 'Atau langganan {$a}';
+$string['onetimeavailablebadge'] = 'Atau sekali bayar {$a}';
 $string['invalidsubprice'] = 'Harga langganan harus lebih besar dari 0.';
+$string['description_en'] = 'Deskripsi (English / Default)';
+$string['description_id'] = 'Deskripsi (Bahasa Indonesia)';

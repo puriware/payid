@@ -191,5 +191,22 @@ function xmldb_local_payid_upgrade(int $oldversion): bool {
         upgrade_plugin_savepoint(true, 2026122600, 'local', 'payid');
     }
 
+    if ($oldversion < 2026122601) {
+        // Bilingual Bahasa Indonesia description fields for products and membership plans.
+        $prodtable = new xmldb_table('local_payid_products');
+        $prodfield = new xmldb_field('description_id', XMLDB_TYPE_TEXT, null, null, null, null, null, 'descriptionformat');
+        if (!$dbman->field_exists($prodtable, $prodfield)) {
+            $dbman->add_field($prodtable, $prodfield);
+        }
+
+        $plantable = new xmldb_table('local_payid_plans');
+        $planfield = new xmldb_field('description_id', XMLDB_TYPE_TEXT, null, null, null, null, null, 'descriptionformat');
+        if (!$dbman->field_exists($plantable, $planfield)) {
+            $dbman->add_field($plantable, $planfield);
+        }
+
+        upgrade_plugin_savepoint(true, 2026122601, 'local', 'payid');
+    }
+
     return true;
 }

@@ -143,13 +143,24 @@ if (empty($products)) {
         $buynowurl = (new moodle_url('/local/payid/cart.php', ['action' => 'buynow', 'productid' => $product->id, 'sesskey' => sesskey()]))->out(false);
         $buynowlabel = get_string('buynow', 'local_payid');
 
-        if ($subonly) {
+        if ($hassub) {
+            // Prioritize subscription mode on catalog cards for both 'subscription' and 'both' (hybrid) products.
             $subintervallabel = subscription_manager::format_interval((int)($product->sub_interval_count ?? 1), (string)($product->sub_interval ?? 'month'));
             $priceformatted = catalog_manager::format_idr((float)$product->sub_price, $product->currency) . ' ' . $subintervallabel;
-            $durationlabel = get_string('purchasemode_subscription', 'local_payid');
             $buynowurl = (new moodle_url('/local/payid/product.php', ['id' => $product->id, 'action' => 'subscribe_product', 'sesskey' => sesskey()]))->out(false);
             $buynowlabel = get_string('subscribenow', 'local_payid');
-            $showaddtocart = false;
+            if ($subonly) {
+                $durationlabel = get_string('purchasemode_subscription', 'local_payid');
+                $showaddtocart = false;
+            } else {
+                // Hybrid ('both'): show one-time alternative price as secondary badge while keeping Add to Cart available.
+                $subbadge = get_string(
+                    'onetimeavailablebadge',
+                    'local_payid',
+                    catalog_manager::format_idr((float)$product->price, $product->currency)
+                );
+                $showaddtocart = true;
+            }
         } else {
             if (!empty($product->compare_price) && (float)$product->compare_price > (float)$product->price && (float)$product->compare_price > 0) {
                 $compareformatted = catalog_manager::format_idr((float)$product->compare_price, $product->currency);
@@ -157,14 +168,6 @@ if (empty($products)) {
                 if ($pct > 0) {
                     $savingsbadge = get_string('savepercent', 'local_payid', $pct);
                 }
-            }
-            if ($hassub) {
-                $subintervallabel = subscription_manager::format_interval((int)($product->sub_interval_count ?? 1), (string)($product->sub_interval ?? 'month'));
-                $subbadge = get_string(
-                    'subavailablebadge',
-                    'local_payid',
-                    catalog_manager::format_idr((float)$product->sub_price, $product->currency) . ' ' . $subintervallabel
-                );
             }
         }
 
@@ -198,7 +201,9 @@ if (empty($products)) {
             'savingsbadge' => $savingsbadge,
             'owned' => $owned,
             'ownedlabel' => get_string('alreadyowned', 'local_payid'),
-            'summary' => !empty($product->description) ? shorten_text(strip_tags(format_text($product->description, $product->descriptionformat)), 140) : '',
+            'summary' => ($locdesc = catalog_manager::get_localized_description($product)) !== ''
+                ? shorten_text(strip_tags(format_text($locdesc, $product->descriptionformat)), 140)
+                : '',
             'hascourses' => !empty($courselist),
             'courses' => $courselist,
             'morecourseslabel' => $morecourseslabel,

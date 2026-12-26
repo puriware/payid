@@ -11,6 +11,7 @@
         <FIELD NAME="name" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false"/>
         <FIELD NAME="description" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
         <FIELD NAME="descriptionformat" TYPE="int" LENGTH="4" NOTNULL="true" DEFAULT="1" SEQUENCE="false"/>
+        <FIELD NAME="description_id" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
         <FIELD NAME="type" TYPE="char" LENGTH="16" NOTNULL="true" DEFAULT="single" SEQUENCE="false" COMMENT="single or bundle"/>
         <FIELD NAME="price" TYPE="number" LENGTH="12" NOTNULL="true" DEFAULT="0" DECIMALS="2" SEQUENCE="false"/>
         <FIELD NAME="compare_price" TYPE="number" LENGTH="12" NOTNULL="false" DECIMALS="2" SEQUENCE="false"/>
@@ -279,6 +280,7 @@
         <FIELD NAME="name" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false"/>
         <FIELD NAME="description" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
         <FIELD NAME="descriptionformat" TYPE="int" LENGTH="4" NOTNULL="true" DEFAULT="1" SEQUENCE="false"/>
+        <FIELD NAME="description_id" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
         <FIELD NAME="scope_type" TYPE="char" LENGTH="24" NOTNULL="true" DEFAULT="all_courses" SEQUENCE="false" COMMENT="all_courses, categories, courses"/>
         <FIELD NAME="scope_ids" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="JSON array of category IDs or course IDs"/>
         <FIELD NAME="auto_enroll_new" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="1" SEQUENCE="false"/>

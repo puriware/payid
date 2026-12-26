@@ -54,6 +54,7 @@ if ($action === 'save' && confirm_sesskey()) {
         'code' => optional_param('code', '', PARAM_ALPHANUMEXT),
         'name' => required_param('name', PARAM_TEXT),
         'description' => optional_param('description', '', PARAM_RAW),
+        'description_id' => optional_param('description_id', '', PARAM_RAW),
         'scope_type' => $scopetype,
         'scope_ids' => $scopeids,
         'auto_enroll_new' => optional_param('auto_enroll_new', 0, PARAM_INT),
@@ -189,8 +190,11 @@ foreach ($courses as $c) {
 }
 echo '</select></div>';
 
-echo '<div class="col-md-6"><label class="form-label fw-semibold">' . get_string('description') . '</label>';
+echo '<div class="col-md-6"><label class="form-label fw-semibold">' . get_string('description_en', 'local_payid') . '</label>';
 echo '<textarea name="description" class="form-control" rows="3">' . s($editing->description ?? '') . '</textarea></div>';
+
+echo '<div class="col-md-6"><label class="form-label fw-semibold">' . get_string('description_id', 'local_payid') . '</label>';
+echo '<textarea name="description_id" class="form-control" rows="3">' . s($editing->description_id ?? '') . '</textarea></div>';
 
 echo '<div class="col-md-6"><label class="form-label fw-semibold">' . get_string('planimage', 'local_payid') . '</label>';
 echo '<input type="file" name="planimage" class="form-control" accept="image/png,image/jpeg,image/webp,image/gif">';

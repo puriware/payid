@@ -48,6 +48,7 @@ if ($mform->is_cancelled()) {
 } else if ($data = $mform->get_data()) {
     $data->description = $data->description_editor['text'] ?? '';
     $data->descriptionformat = $data->description_editor['format'] ?? FORMAT_HTML;
+    $data->description_id = $data->description_id_editor['text'] ?? '';
     $productid = catalog_manager::save_product($data, $data->courseids ?? []);
     if (!empty($data->coverimage)) {
         file_save_draft_area_files(
@@ -66,6 +67,10 @@ if ($id > 0) {
     $product = catalog_manager::get_product($id, MUST_EXIST);
     $product->description_editor = [
         'text' => $product->description,
+        'format' => $product->descriptionformat,
+    ];
+    $product->description_id_editor = [
+        'text' => $product->description_id ?? '',
         'format' => $product->descriptionformat,
     ];
     $product->courseids = array_keys($product->courses);
