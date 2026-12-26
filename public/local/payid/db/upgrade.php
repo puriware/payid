@@ -172,11 +172,27 @@ function xmldb_local_payid_upgrade(int $oldversion): bool {
         upgrade_plugin_savepoint(true, 2026122300, 'local', 'payid');
     }
 
+    // Helper to idempotently add a column even if MySQL/Windows metacache or information_schema lags.
+    $addfieldifmissing = static function (xmldb_table $table, xmldb_field $field) use ($DB, $dbman): void {
+        $cols = $DB->get_columns($table->getName(), false);
+        $colslower = array_change_key_case($cols, CASE_LOWER);
+        if (array_key_exists(strtolower($field->getName()), $colslower) || $dbman->field_exists($table, $field)) {
+            return;
+        }
+        try {
+            $dbman->add_field($table, $field);
+        } catch (\ddl_change_structure_exception $e) {
+            $msg = strtolower($e->getMessage() . ' ' . ($e->debuginfo ?? ''));
+            if (strpos($msg, 'duplicate column') === false && strpos($msg, 'already exists') === false) {
+                throw $e;
+            }
+        }
+    };
+
     if ($oldversion < 2026122600) {
         // Hybrid per-product subscription columns on local_payid_products.
         $DB->reset_caches();
         $table = new xmldb_table('local_payid_products');
-        $existingcols = $DB->get_columns('local_payid_products', false);
         $fields = [
             new xmldb_field('purchase_mode', XMLDB_TYPE_CHAR, '16', null, XMLDB_NOTNULL, null, 'one_time', 'duration_unit'),
             new xmldb_field('sub_price', XMLDB_TYPE_NUMBER, '12, 2', null, XMLDB_NOTNULL, null, '0', 'purchase_mode'),
@@ -185,9 +201,7 @@ function xmldb_local_payid_upgrade(int $oldversion): bool {
             new xmldb_field('linked_planid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0', 'sub_interval_count'),
         ];
         foreach ($fields as $field) {
-            if (!array_key_exists($field->getName(), $existingcols) && !$dbman->field_exists($table, $field)) {
-                $dbman->add_field($table, $field);
-            }
+            $addfieldifmissing($table, $field);
         }
 
         upgrade_plugin_savepoint(true, 2026122600, 'local', 'payid');
@@ -197,18 +211,12 @@ function xmldb_local_payid_upgrade(int $oldversion): bool {
         // Bilingual Bahasa Indonesia description fields for products and membership plans.
         $DB->reset_caches();
         $prodtable = new xmldb_table('local_payid_products');
-        $prodcols = $DB->get_columns('local_payid_products', false);
         $prodfield = new xmldb_field('description_id', XMLDB_TYPE_TEXT, null, null, null, null, null, 'descriptionformat');
-        if (!array_key_exists('description_id', $prodcols) && !$dbman->field_exists($prodtable, $prodfield)) {
-            $dbman->add_field($prodtable, $prodfield);
-        }
+        $addfieldifmissing($prodtable, $prodfield);
 
         $plantable = new xmldb_table('local_payid_plans');
-        $plancols = $DB->get_columns('local_payid_plans', false);
         $planfield = new xmldb_field('description_id', XMLDB_TYPE_TEXT, null, null, null, null, null, 'descriptionformat');
-        if (!array_key_exists('description_id', $plancols) && !$dbman->field_exists($plantable, $planfield)) {
-            $dbman->add_field($plantable, $planfield);
-        }
+        $addfieldifmissing($plantable, $planfield);
 
         upgrade_plugin_savepoint(true, 2026122601, 'local', 'payid');
     }

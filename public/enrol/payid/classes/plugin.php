@@ -359,7 +359,7 @@ class enrol_payid_plugin extends enrol_plugin {
         $html = '';
 
         // Check if local_payid is installed and has products for this course.
-        if (class_exists('\local_payid\catalog_manager')) {
+        if (class_exists('\local_payid\catalog_manager') && $DB->get_manager()->table_exists('local_payid_products')) {
             $products = \local_payid\catalog_manager::get_active_products_for_course((int)$instance->courseid);
             if (!empty($products)) {
                 $html .= html_writer::start_div('payid-enrol-options mb-3');

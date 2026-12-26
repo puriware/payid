@@ -36,6 +36,10 @@ class observer {
      * @param \core\event\course_created $event
      */
     public static function course_created(\core\event\course_created $event): void {
+        global $DB;
+        if (!$DB->get_manager()->table_exists('local_payid_plans')) {
+            return;
+        }
         subscription_manager::sync_new_course_to_subscribers((int)$event->objectid);
     }
 
@@ -45,6 +49,10 @@ class observer {
      * @param \core\event\course_updated $event
      */
     public static function course_updated(\core\event\course_updated $event): void {
+        global $DB;
+        if (!$DB->get_manager()->table_exists('local_payid_plans')) {
+            return;
+        }
         subscription_manager::sync_new_course_to_subscribers((int)$event->objectid);
     }
 }

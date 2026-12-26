@@ -100,6 +100,9 @@ class cart_manager {
      */
     public static function get_cart_count(int $userid): int {
         global $DB;
+        if (during_initial_install() || !$DB->get_manager()->table_exists('local_payid_cart')) {
+            return 0;
+        }
         $sql = "SELECT COUNT(c.id)
                   FROM {local_payid_cart} c
                   JOIN {local_payid_products} p ON p.id = c.productid
