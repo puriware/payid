@@ -30,5 +30,5 @@ $plugin->component = 'local_payid';
 $plugin->maturity  = MATURITY_STABLE;
 $plugin->release   = '2.4.0';
 $plugin->dependencies = [
-    'enrol_payid' => 2026122300,
+    'enrol_payid' => 2026122601,
 ];
