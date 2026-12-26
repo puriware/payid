@@ -24,8 +24,8 @@
 
 defined('MOODLE_INTERNAL') || die();
 
-$plugin->version   = 2026122601;
+$plugin->version   = 2026122602;
 $plugin->requires  = 2026100200; // Moodle 5.3+.
 $plugin->component = 'enrol_payid';
 $plugin->maturity  = MATURITY_STABLE;
-$plugin->release   = '2.4.0';
+$plugin->release   = '2.4.1';
