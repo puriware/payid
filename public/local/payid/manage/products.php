@@ -71,13 +71,26 @@ if (empty($products)) {
         $courses = catalog_manager::get_product_courses((int)$p->id);
         $editurl = new moodle_url('/local/payid/manage/product_edit.php', ['id' => $p->id]);
         $delurl = new moodle_url('/local/payid/manage/products.php', ['delete' => $p->id, 'sesskey' => sesskey()]);
+        $mode = (string)($p->purchase_mode ?? 'one_time');
+        $pricecell = catalog_manager::format_idr((float)$p->price, $p->currency);
+        if ($mode === 'subscription') {
+            $sublbl = \local_payid\subscription_manager::format_interval((int)($p->sub_interval_count ?? 1), (string)($p->sub_interval ?? 'month'));
+            $pricecell = '<span class="badge bg-primary-subtle text-primary border">' .
+                catalog_manager::format_idr((float)($p->sub_price ?? 0), $p->currency) . ' ' . s($sublbl) . '</span>';
+        } else if ($mode === 'both') {
+            $sublbl = \local_payid\subscription_manager::format_interval((int)($p->sub_interval_count ?? 1), (string)($p->sub_interval ?? 'month'));
+            $pricecell .= '<br><small class="text-primary">' .
+                catalog_manager::format_idr((float)($p->sub_price ?? 0), $p->currency) . ' ' . s($sublbl) . '</small>';
+        }
         $table->data[] = [
             s($p->code),
             format_string($p->name),
             get_string('type_' . $p->type, 'local_payid'),
             count($courses),
-            catalog_manager::format_idr((float)$p->price, $p->currency),
-            catalog_manager::format_duration((int)$p->duration_value, (string)$p->duration_unit),
+            $pricecell,
+            $mode === 'subscription'
+                ? get_string('purchasemode_subscription', 'local_payid')
+                : catalog_manager::format_duration((int)$p->duration_value, (string)$p->duration_unit),
             get_string('prodstatus_' . $p->status, 'local_payid'),
             html_writer::link($editurl, get_string('edit'), ['class' => 'btn btn-outline-primary btn-sm me-1']) .
             html_writer::link($delurl, get_string('delete'), [

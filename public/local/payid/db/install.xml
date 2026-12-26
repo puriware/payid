@@ -18,6 +18,11 @@
         <FIELD NAME="accountid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
         <FIELD NAME="duration_value" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
         <FIELD NAME="duration_unit" TYPE="char" LENGTH="16" NOTNULL="true" DEFAULT="lifetime" SEQUENCE="false" COMMENT="day, week, month, year, lifetime"/>
+        <FIELD NAME="purchase_mode" TYPE="char" LENGTH="16" NOTNULL="true" DEFAULT="one_time" SEQUENCE="false" COMMENT="one_time, subscription, both"/>
+        <FIELD NAME="sub_price" TYPE="number" LENGTH="12" NOTNULL="true" DEFAULT="0" DECIMALS="2" SEQUENCE="false"/>
+        <FIELD NAME="sub_interval" TYPE="char" LENGTH="16" NOTNULL="true" DEFAULT="month" SEQUENCE="false" COMMENT="day, week, month, year"/>
+        <FIELD NAME="sub_interval_count" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="1" SEQUENCE="false"/>
+        <FIELD NAME="linked_planid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
         <FIELD NAME="roleid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
         <FIELD NAME="max_sales" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
         <FIELD NAME="sale_start" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>

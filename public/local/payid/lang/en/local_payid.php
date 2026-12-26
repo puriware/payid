@@ -453,3 +453,15 @@ $string['privacy:metadata:current_period_start'] = 'Start timestamp of the curre
 $string['privacy:metadata:current_period_end'] = 'End timestamp of the current billing cycle.';
 $string['privacy:metadata:subscriptionid'] = 'The ID of the associated subscription.';
 $string['privacy:metadata:event_type'] = 'The lifecycle event type recorded for the subscription.';
+
+// v2.4.0 Hybrid per-product subscription strings.
+$string['purchasemode'] = 'Purchase Mode';
+$string['purchasemode_one_time'] = 'One-Time Purchase Only';
+$string['purchasemode_subscription'] = 'Recurring Subscription Only';
+$string['purchasemode_both'] = 'Hybrid (One-Time & Subscription)';
+$string['subpriceidr'] = 'Subscription Price (IDR)';
+$string['subinterval'] = 'Subscription Billing Cycle';
+$string['onetimeoption'] = 'One-Time Purchase';
+$string['subscriptionoption'] = 'Recurring Subscription';
+$string['subavailablebadge'] = 'Or subscribe {$a}';
+$string['invalidsubprice'] = 'Subscription price must be greater than 0.';

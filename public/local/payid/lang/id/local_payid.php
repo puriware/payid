@@ -444,3 +444,15 @@ $string['privacy:metadata:current_period_start'] = 'Waktu mulai siklus penagihan
 $string['privacy:metadata:current_period_end'] = 'Waktu berakhir siklus penagihan saat ini.';
 $string['privacy:metadata:subscriptionid'] = 'ID langganan terkait.';
 $string['privacy:metadata:event_type'] = 'Jenis peristiwa siklus hidup yang dicatat pada langganan.';
+
+// v2.4.0 Hybrid per-product subscription (Bahasa Indonesia).
+$string['purchasemode'] = 'Mode Pembelian';
+$string['purchasemode_one_time'] = 'Sekali Bayar Saja (One-Time)';
+$string['purchasemode_subscription'] = 'Langganan Berkala Saja (Subscription)';
+$string['purchasemode_both'] = 'Hybrid (Sekali Bayar & Langganan)';
+$string['subpriceidr'] = 'Harga Langganan (IDR)';
+$string['subinterval'] = 'Siklus Tagihan Langganan';
+$string['onetimeoption'] = 'Beli Sekali Bayar';
+$string['subscriptionoption'] = 'Berlangganan Berkala';
+$string['subavailablebadge'] = 'Atau langganan {$a}';
+$string['invalidsubprice'] = 'Harga langganan harus lebih besar dari 0.';

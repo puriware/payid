@@ -79,19 +79,28 @@ class product_form extends \moodleform {
             $mform->addElement('select', 'accountid', get_string('paymentaccount', 'payment'), $accounts);
         }
 
+        $modeoptions = [
+            'one_time' => get_string('purchasemode_one_time', 'local_payid'),
+            'subscription' => get_string('purchasemode_subscription', 'local_payid'),
+            'both' => get_string('purchasemode_both', 'local_payid'),
+        ];
+        $mform->addElement('select', 'purchase_mode', get_string('purchasemode', 'local_payid'), $modeoptions);
+        $mform->setDefault('purchase_mode', 'one_time');
+
         $mform->addElement('text', 'price', get_string('priceidr', 'local_payid'), ['size' => 16]);
         $mform->setType('price', PARAM_FLOAT);
         $mform->setDefault('price', 0);
-        $mform->addRule('price', get_string('required'), 'required', null, 'client');
+        $mform->hideIf('price', 'purchase_mode', 'eq', 'subscription');
 
         $mform->addElement('text', 'compare_price', get_string('comparepriceidr', 'local_payid'), ['size' => 16]);
         $mform->setType('compare_price', PARAM_FLOAT);
         $mform->setDefault('compare_price', 0);
+        $mform->hideIf('compare_price', 'purchase_mode', 'eq', 'subscription');
 
         $mform->addElement('hidden', 'currency', 'IDR');
         $mform->setType('currency', PARAM_ALPHA);
 
-        // Access duration configuration.
+        // Access duration configuration (for One-Time purchases).
         $durationgroup = [];
         $durationgroup[] = $mform->createElement('text', 'duration_value', '', ['size' => 6]);
         $unitoptions = [
@@ -106,6 +115,28 @@ class product_form extends \moodleform {
         $mform->setType('duration_value', PARAM_INT);
         $mform->setDefault('duration_value', 30);
         $mform->setDefault('duration_unit', 'day');
+        $mform->hideIf('durationgroup', 'purchase_mode', 'eq', 'subscription');
+
+        // Optional recurring subscription pricing (for 'subscription' or 'both' modes).
+        $mform->addElement('text', 'sub_price', get_string('subpriceidr', 'local_payid'), ['size' => 16]);
+        $mform->setType('sub_price', PARAM_FLOAT);
+        $mform->setDefault('sub_price', 0);
+        $mform->hideIf('sub_price', 'purchase_mode', 'eq', 'one_time');
+
+        $subintervalgroup = [];
+        $subintervalgroup[] = $mform->createElement('text', 'sub_interval_count', '', ['size' => 6]);
+        $subunits = [
+            'day' => get_string('unit_day', 'local_payid'),
+            'week' => get_string('unit_week', 'local_payid'),
+            'month' => get_string('unit_month', 'local_payid'),
+            'year' => get_string('unit_year', 'local_payid'),
+        ];
+        $subintervalgroup[] = $mform->createElement('select', 'sub_interval', '', $subunits);
+        $mform->addGroup($subintervalgroup, 'subintervalgroup', get_string('subinterval', 'local_payid'), ' ', false);
+        $mform->setType('sub_interval_count', PARAM_INT);
+        $mform->setDefault('sub_interval_count', 1);
+        $mform->setDefault('sub_interval', 'month');
+        $mform->hideIf('subintervalgroup', 'purchase_mode', 'eq', 'one_time');
 
         $roles = get_default_enrol_roles($context);
         $studentroles = get_archetype_roles('student');
@@ -154,8 +185,12 @@ class product_form extends \moodleform {
         if (empty($data['courseids'])) {
             $errors['courseids'] = get_string('required');
         }
-        if ((float)$data['price'] < 0) {
+        $mode = $data['purchase_mode'] ?? 'one_time';
+        if ($mode !== 'subscription' && (float)($data['price'] ?? 0) < 0) {
             $errors['price'] = get_string('invalidprice', 'local_payid');
+        }
+        if ($mode !== 'one_time' && (float)($data['sub_price'] ?? 0) <= 0) {
+            $errors['sub_price'] = get_string('invalidsubprice', 'local_payid');
         }
         return $errors;
     }

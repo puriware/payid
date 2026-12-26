@@ -172,5 +172,24 @@ function xmldb_local_payid_upgrade(int $oldversion): bool {
         upgrade_plugin_savepoint(true, 2026122300, 'local', 'payid');
     }
 
+    if ($oldversion < 2026122600) {
+        // Hybrid per-product subscription columns on local_payid_products.
+        $table = new xmldb_table('local_payid_products');
+        $fields = [
+            new xmldb_field('purchase_mode', XMLDB_TYPE_CHAR, '16', null, XMLDB_NOTNULL, null, 'one_time', 'duration_unit'),
+            new xmldb_field('sub_price', XMLDB_TYPE_NUMBER, '12, 2', null, XMLDB_NOTNULL, null, '0', 'purchase_mode'),
+            new xmldb_field('sub_interval', XMLDB_TYPE_CHAR, '16', null, XMLDB_NOTNULL, null, 'month', 'sub_price'),
+            new xmldb_field('sub_interval_count', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '1', 'sub_interval'),
+            new xmldb_field('linked_planid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0', 'sub_interval_count'),
+        ];
+        foreach ($fields as $field) {
+            if (!$dbman->field_exists($table, $field)) {
+                $dbman->add_field($table, $field);
+            }
+        }
+
+        upgrade_plugin_savepoint(true, 2026122600, 'local', 'payid');
+    }
+
     return true;
 }

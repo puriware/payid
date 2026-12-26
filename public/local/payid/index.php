@@ -27,6 +27,7 @@ require_once(__DIR__ . '/../../config.php');
 use local_payid\affiliate_manager;
 use local_payid\cart_manager;
 use local_payid\catalog_manager;
+use local_payid\subscription_manager;
 
 affiliate_manager::capture_referral_from_request();
 
@@ -127,6 +128,9 @@ if (empty($products)) {
     foreach ($products as $product) {
         $soldout = catalog_manager::is_sold_out($product);
         $owned = (isloggedin() && !isguestuser()) && catalog_manager::user_owns_product((int)$USER->id, $product);
+        $purchasemode = (string)($product->purchase_mode ?? 'one_time');
+        $hassub = ($purchasemode !== 'one_time' && !empty($product->linked_planid) && (float)($product->sub_price ?? 0) > 0);
+        $subonly = ($purchasemode === 'subscription' && $hassub);
         $durationlabel = catalog_manager::format_duration((int)$product->duration_value, (string)$product->duration_unit);
         $priceformatted = catalog_manager::format_idr((float)$product->price, $product->currency);
         $coursecount = count($product->courses);
@@ -134,11 +138,33 @@ if (empty($products)) {
 
         $savingsbadge = '';
         $compareformatted = '';
-        if (!empty($product->compare_price) && (float)$product->compare_price > (float)$product->price && (float)$product->compare_price > 0) {
-            $compareformatted = catalog_manager::format_idr((float)$product->compare_price, $product->currency);
-            $pct = (int)round(((float)$product->compare_price - (float)$product->price) / (float)$product->compare_price * 100);
-            if ($pct > 0) {
-                $savingsbadge = get_string('savepercent', 'local_payid', $pct);
+        $subbadge = '';
+        $showaddtocart = true;
+        $buynowurl = (new moodle_url('/local/payid/cart.php', ['action' => 'buynow', 'productid' => $product->id, 'sesskey' => sesskey()]))->out(false);
+        $buynowlabel = get_string('buynow', 'local_payid');
+
+        if ($subonly) {
+            $subintervallabel = subscription_manager::format_interval((int)($product->sub_interval_count ?? 1), (string)($product->sub_interval ?? 'month'));
+            $priceformatted = catalog_manager::format_idr((float)$product->sub_price, $product->currency) . ' ' . $subintervallabel;
+            $durationlabel = get_string('purchasemode_subscription', 'local_payid');
+            $buynowurl = (new moodle_url('/local/payid/product.php', ['id' => $product->id, 'action' => 'subscribe_product', 'sesskey' => sesskey()]))->out(false);
+            $buynowlabel = get_string('subscribenow', 'local_payid');
+            $showaddtocart = false;
+        } else {
+            if (!empty($product->compare_price) && (float)$product->compare_price > (float)$product->price && (float)$product->compare_price > 0) {
+                $compareformatted = catalog_manager::format_idr((float)$product->compare_price, $product->currency);
+                $pct = (int)round(((float)$product->compare_price - (float)$product->price) / (float)$product->compare_price * 100);
+                if ($pct > 0) {
+                    $savingsbadge = get_string('savepercent', 'local_payid', $pct);
+                }
+            }
+            if ($hassub) {
+                $subintervallabel = subscription_manager::format_interval((int)($product->sub_interval_count ?? 1), (string)($product->sub_interval ?? 'month'));
+                $subbadge = get_string(
+                    'subavailablebadge',
+                    'local_payid',
+                    catalog_manager::format_idr((float)$product->sub_price, $product->currency) . ' ' . $subintervallabel
+                );
             }
         }
 
@@ -178,13 +204,15 @@ if (empty($products)) {
             'morecourseslabel' => $morecourseslabel,
             'priceformatted' => $priceformatted,
             'comparepriceformatted' => $compareformatted,
+            'subbadge' => $subbadge,
+            'showaddtocart' => $showaddtocart,
             'openurl' => $openurl,
             'opencourselabel' => get_string('opencourse', 'local_payid'),
             'soldout' => $soldout,
             'soldoutlabel' => get_string('soldout', 'local_payid'),
             'canbuy' => (isloggedin() && !isguestuser()),
-            'buynowurl' => (new moodle_url('/local/payid/cart.php', ['action' => 'buynow', 'productid' => $product->id, 'sesskey' => sesskey()]))->out(false),
-            'buynowlabel' => get_string('buynow', 'local_payid'),
+            'buynowurl' => $buynowurl,
+            'buynowlabel' => $buynowlabel,
             'addurl' => (new moodle_url('/local/payid/cart.php', ['action' => 'add', 'productid' => $product->id, 'sesskey' => sesskey()]))->out(false),
             'addtocartlabel' => get_string('addtocart', 'local_payid'),
             'cartshortlabel' => get_string('cartshort', 'local_payid'),

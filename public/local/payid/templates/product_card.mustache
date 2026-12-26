@@ -54,6 +54,9 @@
                     {{#comparepriceformatted}}
                         <del class="text-muted small ms-1">{{comparepriceformatted}}</del>
                     {{/comparepriceformatted}}
+                    {{#subbadge}}
+                        <div class="mt-1"><span class="badge bg-primary-subtle text-primary border">{{subbadge}}</span></div>
+                    {{/subbadge}}
                 </div>
 
                 <div class="d-flex gap-2 flex-wrap">
@@ -67,7 +70,9 @@
                         {{^soldout}}
                             {{#canbuy}}
                                 <a href="{{buynowurl}}" class="btn btn-primary btn-sm flex-grow-1">{{buynowlabel}}</a>
-                                <a href="{{addurl}}" class="btn btn-outline-primary btn-sm" title="{{addtocartlabel}}">+ {{cartshortlabel}}</a>
+                                {{#showaddtocart}}
+                                    <a href="{{addurl}}" class="btn btn-outline-primary btn-sm" title="{{addtocartlabel}}">+ {{cartshortlabel}}</a>
+                                {{/showaddtocart}}
                             {{/canbuy}}
                             {{^canbuy}}
                                 <a href="{{loginurl}}" class="btn btn-primary btn-sm flex-grow-1">{{logintobuylabel}}</a>

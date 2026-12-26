@@ -312,6 +312,14 @@ class catalog_manager {
         if ($record->duration_value === 0) {
             $record->duration_unit = 'lifetime';
         }
+        $record->purchase_mode = in_array($data->purchase_mode ?? 'one_time', ['one_time', 'subscription', 'both'], true)
+            ? $data->purchase_mode
+            : 'one_time';
+        $record->sub_price = max(0, (float)($data->sub_price ?? 0));
+        $record->sub_interval = in_array($data->sub_interval ?? 'month', ['day', 'week', 'month', 'year'], true)
+            ? $data->sub_interval
+            : 'month';
+        $record->sub_interval_count = max(1, (int)($data->sub_interval_count ?? 1));
         $record->roleid = (int)($data->roleid ?? 0);
         $record->max_sales = max(0, (int)($data->max_sales ?? 0));
         $record->sale_start = (int)($data->sale_start ?? 0);
@@ -333,10 +341,12 @@ class catalog_manager {
         $DB->delete_records('local_payid_prod_courses', ['productid' => $productid]);
         $sort = 0;
         $enrolplugin = enrol_get_plugin('payid');
+        $validcourseids = [];
         foreach (array_unique(array_map('intval', $courseids)) as $courseid) {
             if ($courseid <= SITEID) {
                 continue;
             }
+            $validcourseids[] = $courseid;
             $DB->insert_record('local_payid_prod_courses', (object)[
                 'productid' => $productid,
                 'courseid' => $courseid,
@@ -347,6 +357,13 @@ class catalog_manager {
             if ($enrolplugin) {
                 $enrolplugin->get_or_create_instance($courseid);
             }
+        }
+
+        // Auto-sync hidden product-linked subscription plan when subscription mode is enabled.
+        $savedproduct = $DB->get_record('local_payid_products', ['id' => $productid], '*', MUST_EXIST);
+        $linkedplanid = subscription_manager::sync_product_linked_plan($savedproduct, $validcourseids);
+        if ((int)$savedproduct->linked_planid !== $linkedplanid) {
+            $DB->set_field('local_payid_products', 'linked_planid', $linkedplanid, ['id' => $productid]);
         }
 
         $transaction->allow_commit();
@@ -360,6 +377,11 @@ class catalog_manager {
      */
     public static function delete_product(int $productid): void {
         global $DB;
+        $product = $DB->get_record('local_payid_products', ['id' => $productid], 'id, linked_planid');
+        if ($product && !empty($product->linked_planid)) {
+            $DB->set_field('local_payid_plans', 'status', 'archived', ['id' => (int)$product->linked_planid]);
+            $DB->set_field('local_payid_plans', 'timemodified', time(), ['id' => (int)$product->linked_planid]);
+        }
         if ($DB->record_exists('local_payid_order_items', ['productid' => $productid])) {
             $DB->set_field('local_payid_products', 'status', 'archived', ['id' => $productid]);
             $DB->set_field('local_payid_products', 'timemodified', time(), ['id' => $productid]);

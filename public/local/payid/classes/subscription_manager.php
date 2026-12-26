@@ -90,13 +90,18 @@ class subscription_manager {
     }
 
     /**
-     * Fetch all plans (admin).
+     * Fetch all global membership plans (admin), excluding internal product-linked plans.
      *
      * @return array
      */
     public static function get_all_plans(): array {
         global $DB;
-        $plans = $DB->get_records('local_payid_plans', null, 'sortorder ASC, id DESC');
+        $plans = $DB->get_records_select(
+            'local_payid_plans',
+            "status <> :prodlinked",
+            ['prodlinked' => 'product_linked'],
+            'sortorder ASC, id DESC'
+        );
         foreach ($plans as $p) {
             $p->coursecount = count(self::resolve_plan_courses($p));
             $p->imageurl = self::get_plan_image_url((int)$p->id);
@@ -237,7 +242,7 @@ class subscription_manager {
             'roleid' => (int)($data->roleid ?? 0),
             'featured' => !empty($data->featured) ? 1 : 0,
             'sortorder' => (int)($data->sortorder ?? 0),
-            'status' => in_array($data->status ?? 'active', ['draft', 'active', 'archived'], true)
+            'status' => in_array($data->status ?? 'active', ['draft', 'active', 'archived', 'product_linked'], true)
                 ? $data->status
                 : 'active',
             'timemodified' => $now,
@@ -254,6 +259,70 @@ class subscription_manager {
         }
         $record->timecreated = $now;
         return (int)$DB->insert_record('local_payid_plans', $record);
+    }
+
+    /**
+     * Auto-create, update, or archive the hidden product-linked subscription plan
+     * for a catalog product whose purchase_mode is 'subscription' or 'both'.
+     *
+     * Product-linked plans use status = 'product_linked' so they NEVER appear on
+     * the public /local/payid/plans.php Membership page while reusing 100% of the
+     * subscription engine (renewals, grace period, My Subscriptions, MRR, webhooks).
+     *
+     * @param \stdClass $product Saved local_payid_products record
+     * @param int[] $courseids Attached Moodle course IDs
+     * @return int Linked plan ID (or 0 if none)
+     */
+    public static function sync_product_linked_plan(\stdClass $product, array $courseids): int {
+        global $DB;
+
+        $linkedid = (int)($product->linked_planid ?? 0);
+        $mode = (string)($product->purchase_mode ?? 'one_time');
+        $prodstatus = (string)($product->status ?? 'active');
+
+        if ($mode === 'one_time') {
+            if ($linkedid > 0 && $DB->record_exists('local_payid_plans', ['id' => $linkedid])) {
+                $DB->set_field('local_payid_plans', 'status', 'archived', ['id' => $linkedid]);
+                $DB->set_field('local_payid_plans', 'timemodified', time(), ['id' => $linkedid]);
+            }
+            return $linkedid;
+        }
+
+        $planstatus = ($prodstatus === 'active') ? 'product_linked' : 'archived';
+        $plancode = 'PROD-' . (int)$product->id;
+
+        // If linked_planid wasn't set yet, check by code to avoid duplicate unique code errors.
+        if ($linkedid <= 0) {
+            $existing = $DB->get_record('local_payid_plans', ['code' => $plancode], 'id');
+            if ($existing) {
+                $linkedid = (int)$existing->id;
+            }
+        }
+
+        $plandata = (object)[
+            'id' => $linkedid,
+            'code' => $plancode,
+            'name' => (string)$product->name,
+            'description' => (string)($product->description ?? ''),
+            'descriptionformat' => (int)($product->descriptionformat ?? FORMAT_HTML),
+            'scope_type' => 'courses',
+            'scope_ids' => array_values(array_unique(array_filter(array_map('intval', $courseids)))),
+            'auto_enroll_new' => 0,
+            'price' => max(0, (float)($product->sub_price ?? 0)),
+            'compare_price' => null,
+            'currency' => (string)($product->currency ?? 'IDR'),
+            'accountid' => (int)($product->accountid ?? 0),
+            'billing_interval' => (string)($product->sub_interval ?? 'month'),
+            'billing_interval_count' => max(1, (int)($product->sub_interval_count ?? 1)),
+            'trial_days' => 0,
+            'grace_days' => (int)(get_config('local_payid', 'sub_default_grace_days') ?: 3),
+            'roleid' => (int)($product->roleid ?? 0),
+            'featured' => 0,
+            'sortorder' => (int)($product->sortorder ?? 0),
+            'status' => $planstatus,
+        ];
+
+        return self::save_plan($plandata);
     }
 
     /**
@@ -344,6 +413,60 @@ class subscription_manager {
     }
 
     /**
+     * Get the user's active global membership subscription (excluding product-linked plans).
+     *
+     * @param int $userid
+     * @return \stdClass|false
+     */
+    public static function get_user_active_membership_subscription(int $userid) {
+        global $DB;
+        $now = time();
+        $sql = "SELECT s.*
+                  FROM {local_payid_subscriptions} s
+                  JOIN {local_payid_plans} p ON p.id = s.planid
+                 WHERE s.userid = :userid
+                   AND p.status <> :prodlinked
+                   AND s.status IN ('trialing', 'active', 'past_due', 'cancelled')
+                   AND (s.current_period_end > :now1 OR s.grace_end > :now2)
+              ORDER BY s.current_period_end DESC, s.id DESC";
+        $subs = $DB->get_records_sql(
+            $sql,
+            ['userid' => $userid, 'prodlinked' => 'product_linked', 'now1' => $now, 'now2' => $now],
+            0,
+            1
+        );
+        return $subs ? reset($subs) : false;
+    }
+
+    /**
+     * Get the user's active subscription for a specific plan (e.g. a product-linked plan).
+     *
+     * @param int $userid
+     * @param int $planid
+     * @return \stdClass|false
+     */
+    public static function get_user_active_subscription_for_plan(int $userid, int $planid) {
+        global $DB;
+        if ($planid <= 0) {
+            return false;
+        }
+        $now = time();
+        $sql = "SELECT * FROM {local_payid_subscriptions}
+                 WHERE userid = :userid
+                   AND planid = :planid
+                   AND status IN ('trialing', 'active', 'past_due', 'cancelled')
+                   AND (current_period_end > :now1 OR grace_end > :now2)
+              ORDER BY current_period_end DESC, id DESC";
+        $subs = $DB->get_records_sql(
+            $sql,
+            ['userid' => $userid, 'planid' => $planid, 'now1' => $now, 'now2' => $now],
+            0,
+            1
+        );
+        return $subs ? reset($subs) : false;
+    }
+
+    /**
      * Get all subscriptions for a user (with plan details).
      *
      * @param int $userid
@@ -394,7 +517,7 @@ class subscription_manager {
         global $DB;
 
         $plan = self::get_plan($planid);
-        if (!$plan || $plan->status !== 'active') {
+        if (!$plan || !in_array($plan->status, ['active', 'product_linked'], true)) {
             throw new \moodle_exception('plannotfound', 'local_payid');
         }
         if (!self::can_start_trial($userid, $plan)) {
@@ -477,16 +600,20 @@ class subscription_manager {
         global $DB;
 
         $plan = self::get_plan($planid);
-        if (!$plan || $plan->status !== 'active') {
+        if (!$plan || !in_array($plan->status, ['active', 'product_linked'], true)) {
             throw new \moodle_exception('plannotfound', 'local_payid');
         }
         if ((float)$plan->price > 0 && empty($plan->accountid)) {
             throw new \moodle_exception('noaccountconfigured', 'local_payid');
         }
 
-        $existingsub = $existingsubid > 0
-            ? $DB->get_record('local_payid_subscriptions', ['id' => $existingsubid, 'userid' => $userid])
-            : self::get_user_active_subscription($userid);
+        if ($existingsubid > 0) {
+            $existingsub = $DB->get_record('local_payid_subscriptions', ['id' => $existingsubid, 'userid' => $userid]);
+        } else if ($plan->status === 'product_linked') {
+            $existingsub = self::get_user_active_subscription_for_plan($userid, $planid);
+        } else {
+            $existingsub = self::get_user_active_membership_subscription($userid);
+        }
 
         $isswitch = ($existingsub && (int)$existingsub->planid !== $planid && !$isrenewal);
         $switchpolicy = (string)(get_config('local_payid', 'sub_switch_policy') ?: 'stack');
@@ -607,9 +734,13 @@ class subscription_manager {
         $durationsecs = self::interval_to_seconds((int)$plan->billing_interval_count, (string)$plan->billing_interval);
         $gracesecs = max(0, (int)$plan->grace_days) * DAYSECS;
 
-        $sub = $existingsubid > 0
-            ? $DB->get_record('local_payid_subscriptions', ['id' => $existingsubid, 'userid' => (int)$order->userid])
-            : self::get_user_active_subscription((int)$order->userid);
+        if ($existingsubid > 0) {
+            $sub = $DB->get_record('local_payid_subscriptions', ['id' => $existingsubid, 'userid' => (int)$order->userid]);
+        } else if ($plan->status === 'product_linked') {
+            $sub = self::get_user_active_subscription_for_plan((int)$order->userid, $planid);
+        } else {
+            $sub = self::get_user_active_membership_subscription((int)$order->userid);
+        }
 
         if ($sub) {
             $oldplanid = (int)$sub->planid;
