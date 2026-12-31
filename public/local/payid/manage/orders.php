@@ -63,12 +63,20 @@ $tsfrom = 0;
 $tsto = 0;
 if ($range === '7d') {
     $tsfrom = $now - (7 * DAYSECS);
+    $datefrom = '';
+    $dateto = '';
 } else if ($range === '30d') {
     $tsfrom = $now - (30 * DAYSECS);
+    $datefrom = '';
+    $dateto = '';
 } else if ($range === '90d') {
     $tsfrom = $now - (90 * DAYSECS);
+    $datefrom = '';
+    $dateto = '';
 } else if ($range === 'ytd') {
     $tsfrom = mktime(0, 0, 0, 1, 1, (int)date('Y'));
+    $datefrom = '';
+    $dateto = '';
 } else if ($range === 'custom' || $datefrom !== '' || $dateto !== '') {
     if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $datefrom)) {
         $tsfrom = strtotime($datefrom . ' 00:00:00') ?: 0;

@@ -24,8 +24,8 @@
 
 defined('MOODLE_INTERNAL') || die();
 
-$plugin->version   = 2026122602;
+$plugin->version   = 2026123100;
 $plugin->requires  = 2026100200;
 $plugin->component = 'paygw_midtrans';
 $plugin->maturity  = MATURITY_STABLE;
-$plugin->release   = '2.4.1';
+$plugin->release   = '2.4.2';

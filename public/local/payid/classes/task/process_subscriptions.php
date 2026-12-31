@@ -105,7 +105,9 @@ class process_subscriptions extends \core\task\scheduled_task {
                 continue;
             }
             $pendingorder = $DB->get_record('local_payid_orders', ['id' => (int)$sub->pending_renewal_orderid]);
-            if ($pendingorder && in_array($pendingorder->status, ['pending', 'waiting_payment'], true)) {
+            if ($pendingorder &&
+                in_array($pendingorder->status, ['pending', 'waiting_payment'], true) &&
+                (int)$pendingorder->timecreated <= ($now - (12 * HOURSECS))) {
                 try {
                     notifier::send_order_created($pendingorder);
                     subscription_manager::log_event(
