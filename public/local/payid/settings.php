@@ -76,6 +76,20 @@ if ($hassiteconfig ||
             '',
             PARAM_TEXT
         ));
+        $settings->add(new admin_setting_configtext(
+            'local_payid/companyemail',
+            get_string('companyemail', 'local_payid'),
+            get_string('companyemail_desc', 'local_payid'),
+            '',
+            PARAM_TEXT
+        ));
+        $settings->add(new admin_setting_configtext(
+            'local_payid/companyphone',
+            get_string('companyphone', 'local_payid'),
+            get_string('companyphone_desc', 'local_payid'),
+            '',
+            PARAM_TEXT
+        ));
         $settings->add(new admin_setting_configcheckbox(
             'local_payid/tax_enabled',
             get_string('tax_enabled', 'local_payid'),

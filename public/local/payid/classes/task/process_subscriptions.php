@@ -83,6 +83,43 @@ class process_subscriptions extends \core\task\scheduled_task {
             }
         }
 
+        // 1b. Follow-up renewal reminders at H-3 and H-1 for unpaid pending renewal invoices.
+        $pendingrem = $DB->get_records_select(
+            'local_payid_subscriptions',
+            "status = 'active' AND cancel_at_period_end = 0 AND pending_renewal_orderid > 0 AND current_period_end > :now AND current_period_end <= :win3",
+            ['now' => $now, 'win3' => $now + (3 * DAYSECS)]
+        );
+        foreach ($pendingrem as $sub) {
+            $remaining = (int)$sub->current_period_end - $now;
+            $evtype = ($remaining <= DAYSECS) ? 'renewal_reminder_1d' : 'renewal_reminder_3d';
+            $alreadysent = $DB->record_exists_select(
+                'local_payid_sub_events',
+                'subscriptionid = :subid AND event_type = :evtype AND timecreated >= :pstart',
+                [
+                    'subid' => (int)$sub->id,
+                    'evtype' => $evtype,
+                    'pstart' => (int)$sub->current_period_start,
+                ]
+            );
+            if ($alreadysent) {
+                continue;
+            }
+            $pendingorder = $DB->get_record('local_payid_orders', ['id' => (int)$sub->pending_renewal_orderid]);
+            if ($pendingorder && in_array($pendingorder->status, ['pending', 'waiting_payment'], true)) {
+                try {
+                    notifier::send_order_created($pendingorder);
+                    subscription_manager::log_event(
+                        (int)$sub->id,
+                        (int)$sub->userid,
+                        $evtype,
+                        "Follow-up renewal reminder for {$pendingorder->order_number}"
+                    );
+                } catch (\Throwable $e) {
+                    mtrace("PayID renewal follow-up reminder error (sub {$sub->id}): " . $e->getMessage());
+                }
+            }
+        }
+
         // 2. Move active subscriptions past current_period_end into past_due (grace period).
         $pastperiod = $DB->get_records_select(
             'local_payid_subscriptions',

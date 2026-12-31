@@ -76,6 +76,16 @@ if ($paidnotice && $order->status === 'paid') {
 
 $companyname = get_config('local_payid', 'companyname') ?: $SITE->fullname;
 $companyaddress = get_config('local_payid', 'companyaddress') ?: '';
+$companyemail = trim((string)(get_config('local_payid', 'companyemail') ?: ''));
+$companyphone = trim((string)(get_config('local_payid', 'companyphone') ?: ''));
+$companycontacts = [];
+if ($companyemail !== '') {
+    $companycontacts[] = 'Email: ' . s($companyemail);
+}
+if ($companyphone !== '') {
+    $companycontacts[] = 'WA: ' . s($companyphone);
+}
+$companycontactline = implode(' &bull; ', $companycontacts);
 $logourl = \local_payid\invoice_pdf_generator::resolve_logo_url();
 
 echo html_writer::start_div('card shadow-sm payid-invoice');
@@ -85,7 +95,8 @@ echo html_writer::start_div('d-flex justify-content-between flex-wrap mb-4');
 echo html_writer::div(
     ($logourl ? '<img src="' . s($logourl) . '" alt="' . s($companyname) . '" style="max-height:42px;margin-bottom:8px;"><br>' : '') .
     html_writer::tag('h3', format_string($companyname), ['class' => 'mb-1']) .
-    ($companyaddress ? html_writer::tag('div', nl2br(s($companyaddress)), ['class' => 'text-muted small']) : '')
+    ($companyaddress ? html_writer::tag('div', nl2br(s($companyaddress)), ['class' => 'text-muted small']) : '') .
+    ($companycontactline ? html_writer::tag('div', $companycontactline, ['class' => 'text-muted small mt-1']) : '')
 );
 echo html_writer::div(
     html_writer::tag('h4', 'INVOICE', ['class' => 'mb-1 text-end']) .

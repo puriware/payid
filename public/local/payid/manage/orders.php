@@ -32,6 +32,9 @@ $context = context_system::instance();
 require_capability('local/payid:viewreports', $context);
 
 $status = optional_param('status', '', PARAM_ALPHAEXT);
+$range = optional_param('range', '', PARAM_ALPHANUMEXT);
+$datefrom = optional_param('datefrom', '', PARAM_TEXT);
+$dateto = optional_param('dateto', '', PARAM_TEXT);
 $export = optional_param('export', '', PARAM_ALPHA);
 $action = optional_param('action', '', PARAM_ALPHA);
 $orderid = optional_param('orderid', 0, PARAM_INT);
@@ -54,27 +57,86 @@ if ($action === 'revoke' && $orderid > 0 && confirm_sesskey() && has_capability(
     redirect(new moodle_url('/local/payid/manage/orders.php'), get_string('orderrevoked', 'local_payid'), null, \core\output\notification::NOTIFY_WARNING);
 }
 
+// Resolve date range filter (presets: 7d, 30d, 90d, ytd, or custom YYYY-MM-DD).
+$now = time();
+$tsfrom = 0;
+$tsto = 0;
+if ($range === '7d') {
+    $tsfrom = $now - (7 * DAYSECS);
+} else if ($range === '30d') {
+    $tsfrom = $now - (30 * DAYSECS);
+} else if ($range === '90d') {
+    $tsfrom = $now - (90 * DAYSECS);
+} else if ($range === 'ytd') {
+    $tsfrom = mktime(0, 0, 0, 1, 1, (int)date('Y'));
+} else if ($range === 'custom' || $datefrom !== '' || $dateto !== '') {
+    if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $datefrom)) {
+        $tsfrom = strtotime($datefrom . ' 00:00:00') ?: 0;
+    }
+    if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateto)) {
+        $tsto = strtotime($dateto . ' 23:59:59') ?: 0;
+    }
+    if ($tsfrom > 0 || $tsto > 0) {
+        $range = 'custom';
+    }
+}
+
 $params = [];
 $where = '1=1';
 if ($status !== '') {
     $where .= ' AND status = :status';
     $params['status'] = $status;
 }
+if ($tsfrom > 0) {
+    $where .= ' AND timecreated >= :tsfrom';
+    $params['tsfrom'] = $tsfrom;
+}
+if ($tsto > 0) {
+    $where .= ' AND timecreated <= :tsto';
+    $params['tsto'] = $tsto;
+}
+
+$filterparams = array_filter([
+    'status' => $status,
+    'range' => $range,
+    'datefrom' => ($range === 'custom') ? $datefrom : '',
+    'dateto' => ($range === 'custom') ? $dateto : '',
+]);
 
 $totalcount = $DB->count_records_select('local_payid_orders', $where, $params);
 
 if ($export === 'csv') {
     $allorders = $DB->get_records_select('local_payid_orders', $where, $params, 'timecreated DESC');
+    $filesuffix = $range !== '' ? $range . '_' : '';
     header('Content-Type: text/csv; charset=utf-8');
-    header('Content-Disposition: attachment; filename="payid_orders_' . date('Ymd_His') . '.csv"');
+    header('Content-Disposition: attachment; filename="payid_orders_' . $filesuffix . date('Ymd_His') . '.csv"');
     $out = fopen('php://output', 'w');
-    fputcsv($out, ['Order Number', 'User ID', 'Subtotal', 'Discount', 'Total', 'Currency', 'Gateway', 'Status', 'Created', 'Paid At']);
+    fputcsv($out, [
+        'Order Number', 'Order Type', 'User ID', 'Buyer Name', 'Buyer Email', 'Items',
+        'Subtotal', 'Discount', 'Tax', 'Total', 'Currency', 'Gateway', 'Status', 'Created', 'Paid At',
+    ]);
+    $usercache = [];
     foreach ($allorders as $o) {
+        $uid = (int)$o->userid;
+        if (!isset($usercache[$uid])) {
+            $usercache[$uid] = $DB->get_record('user', ['id' => $uid], 'id, firstname, lastname, email');
+        }
+        $u = $usercache[$uid];
+        $items = $DB->get_records('local_payid_order_items', ['orderid' => $o->id], 'id ASC', 'id, product_name, quantity');
+        $itemnames = [];
+        foreach ($items as $it) {
+            $itemnames[] = $it->product_name . ((int)$it->quantity > 1 ? ' x' . (int)$it->quantity : '');
+        }
         fputcsv($out, array_map([catalog_manager::class, 'sanitize_csv_cell'], [
             $o->order_number,
-            $o->userid,
+            $o->order_type ?? 'personal',
+            $uid,
+            $u ? fullname($u) : '',
+            $u ? $u->email : '',
+            implode('; ', $itemnames),
             $o->subtotal,
             $o->discount_amount,
+            $o->tax_amount ?? 0,
             $o->total_amount,
             $o->currency,
             $o->gateway,
@@ -90,7 +152,7 @@ if ($export === 'csv') {
 $orders = $DB->get_records_select('local_payid_orders', $where, $params, 'timecreated DESC', '*', $page * $perpage, $perpage);
 
 $PAGE->set_context($context);
-$PAGE->set_url(new moodle_url('/local/payid/manage/orders.php', array_filter(['status' => $status])));
+$PAGE->set_url(new moodle_url('/local/payid/manage/orders.php', $filterparams));
 $PAGE->set_pagelayout('admin');
 $PAGE->set_title(get_string('manageorders', 'local_payid'));
 $PAGE->set_heading(get_string('manageorders', 'local_payid'));
@@ -101,7 +163,11 @@ echo catalog_manager::render_admin_tabs('orders');
 
 echo html_writer::start_div('d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3');
 echo html_writer::div(
-    html_writer::link(new moodle_url('/local/payid/manage/orders.php', array_filter(['status' => $status, 'export' => 'csv'])), get_string('exportcsv', 'local_payid'), ['class' => 'btn btn-outline-primary btn-sm'])
+    html_writer::link(
+        new moodle_url('/local/payid/manage/orders.php', array_merge($filterparams, ['export' => 'csv'])),
+        get_string('exportcsv', 'local_payid'),
+        ['class' => 'btn btn-outline-primary btn-sm']
+    )
 );
 
 $statusopts = [
@@ -113,8 +179,33 @@ $statusopts = [
     'failed' => get_string('status_failed', 'local_payid'),
     'refunded' => get_string('status_refunded', 'local_payid'),
 ];
-echo html_writer::start_tag('form', ['method' => 'get', 'class' => 'd-flex gap-2']);
+$rangeopts = [
+    '' => get_string('range_all', 'local_payid'),
+    '7d' => get_string('range_7d', 'local_payid'),
+    '30d' => get_string('range_30d', 'local_payid'),
+    '90d' => get_string('range_90d', 'local_payid'),
+    'ytd' => get_string('range_ytd', 'local_payid'),
+    'custom' => get_string('range_custom', 'local_payid'),
+];
+echo html_writer::start_tag('form', ['method' => 'get', 'class' => 'd-flex flex-wrap align-items-center gap-2']);
 echo html_writer::select($statusopts, 'status', $status, false, ['class' => 'form-select form-select-sm', 'style' => 'width:auto;']);
+echo html_writer::select($rangeopts, 'range', $range, false, ['class' => 'form-select form-select-sm', 'style' => 'width:auto;']);
+echo html_writer::empty_tag('input', [
+    'type' => 'date',
+    'name' => 'datefrom',
+    'value' => $datefrom,
+    'class' => 'form-control form-control-sm',
+    'style' => 'width:auto;',
+    'title' => get_string('datefrom', 'local_payid'),
+]);
+echo html_writer::empty_tag('input', [
+    'type' => 'date',
+    'name' => 'dateto',
+    'value' => $dateto,
+    'class' => 'form-control form-control-sm',
+    'style' => 'width:auto;',
+    'title' => get_string('dateto', 'local_payid'),
+]);
 echo html_writer::tag('button', get_string('filter'), ['type' => 'submit', 'class' => 'btn btn-outline-secondary btn-sm']);
 echo html_writer::end_tag('form');
 echo html_writer::end_div();

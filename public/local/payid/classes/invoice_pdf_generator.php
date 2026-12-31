@@ -99,6 +99,16 @@ class invoice_pdf_generator {
         $buyer = $DB->get_record('user', ['id' => $order->userid], '*', MUST_EXIST);
         $companyname = get_config('local_payid', 'companyname') ?: $SITE->fullname;
         $companyaddress = get_config('local_payid', 'companyaddress') ?: '';
+        $companyemail = trim((string)(get_config('local_payid', 'companyemail') ?: ''));
+        $companyphone = trim((string)(get_config('local_payid', 'companyphone') ?: ''));
+        $companycontacts = [];
+        if ($companyemail !== '') {
+            $companycontacts[] = 'Email: ' . s($companyemail);
+        }
+        if ($companyphone !== '') {
+            $companycontacts[] = 'WA: ' . s($companyphone);
+        }
+        $companycontactline = implode(' &bull; ', $companycontacts);
         $taxlabel = get_config('local_payid', 'tax_label') ?: 'PPN';
 
         $pdf = new \pdf('P', 'mm', 'A4', true, 'UTF-8');
@@ -186,6 +196,7 @@ class invoice_pdf_generator {
       ' . $logospacer . '
       <div style="font-size:14pt;font-weight:bold;color:#182952;margin-top:2px;">' . s($companyname) . '</div>
       ' . ($companyaddress ? '<div style="font-size:8.5pt;color:#64748B;line-height:1.45;">' . nl2br(s($companyaddress)) . '</div>' : '') . '
+      ' . ($companycontactline ? '<div style="font-size:8.5pt;color:#475569;line-height:1.45;margin-top:2px;">' . $companycontactline . '</div>' : '') . '
     </td>
     <td width="40%" align="right" style="vertical-align:top;">
       <div style="font-size:20pt;font-weight:bold;letter-spacing:1.5px;color:#182952;">INVOICE</div>
