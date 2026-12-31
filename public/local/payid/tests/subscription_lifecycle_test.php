@@ -98,4 +98,65 @@ final class subscription_lifecycle_test extends \advanced_testcase {
         $this->assertEquals(1, (int)$cancelled->cancel_at_period_end);
         $this->assertNotEmpty($course->id);
     }
+
+    /**
+     * Test v2.4.0 hybrid per-product subscription auto-sync, cart bypass protection,
+     * and bilingual EN/ID localized description resolution.
+     */
+    public function test_hybrid_product_subscription_security_and_localization(): void {
+        global $DB, $SESSION;
+        $this->resetAfterTest(true);
+
+        $user = $this->getDataGenerator()->create_user();
+        $course = $this->getDataGenerator()->create_course(['visible' => 1]);
+
+        // 1. Create a subscription-only product.
+        $subprodid = catalog_manager::save_product((object)[
+            'code' => 'SUB-ONLY-1',
+            'name' => 'Subscription Course',
+            'description' => 'English course summary',
+            'description_id' => 'Ringkasan kursus Bahasa Indonesia',
+            'descriptionformat' => FORMAT_HTML,
+            'price' => 0,
+            'currency' => 'IDR',
+            'accountid' => 1,
+            'purchase_mode' => 'subscription',
+            'sub_price' => 99000,
+            'sub_interval' => 'month',
+            'sub_interval_count' => 1,
+            'status' => 'active',
+        ], [(int)$course->id]);
+
+        $subprod = catalog_manager::get_product($subprodid, MUST_EXIST);
+        $this->assertGreaterThan(0, (int)$subprod->linked_planid);
+
+        // Linked plan must be hidden from public /local/payid/plans.php (status = 'product_linked').
+        $linkedplan = $DB->get_record('local_payid_plans', ['id' => $subprod->linked_planid], '*', MUST_EXIST);
+        $this->assertEquals('product_linked', $linkedplan->status);
+        $this->assertArrayNotHasKey($linkedplan->id, subscription_manager::get_active_plans());
+
+        // 2. Verify security guard: subscription-only product CANNOT be added to one-time cart.
+        $cartblocked = false;
+        try {
+            cart_manager::add_item((int)$user->id, $subprodid);
+        } catch (\moodle_exception $e) {
+            $cartblocked = ($e->errorcode === 'subscriptiononlyproduct');
+        }
+        $this->assertTrue($cartblocked, 'Subscription-only product must be blocked from one-time cart');
+
+        // 3. Verify security guard: subscription-only product CANNOT be bought via corporate bulk seats.
+        $seatsblocked = false;
+        try {
+            order_manager::create_corporate_seats_order((int)$user->id, $subprodid, 5);
+        } catch (\moodle_exception $e) {
+            $seatsblocked = ($e->errorcode === 'subscriptiononlyproduct');
+        }
+        $this->assertTrue($seatsblocked, 'Subscription-only product must be blocked from corporate seats');
+
+        // 4. Verify bilingual EN/ID localized description fallback.
+        $SESSION->lang = 'id';
+        $this->assertEquals('Ringkasan kursus Bahasa Indonesia', catalog_manager::get_localized_description($subprod));
+        $SESSION->lang = 'en';
+        $this->assertEquals('English course summary', catalog_manager::get_localized_description($subprod));
+    }
 }

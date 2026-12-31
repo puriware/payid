@@ -195,6 +195,11 @@ class product_form extends \moodleform {
         if ($mode !== 'one_time' && (float)($data['sub_price'] ?? 0) <= 0) {
             $errors['sub_price'] = get_string('invalidsubprice', 'local_payid');
         }
+        $ispaid = ($mode !== 'subscription' && (float)($data['price'] ?? 0) > 0)
+            || ($mode !== 'one_time' && (float)($data['sub_price'] ?? 0) > 0);
+        if ($ispaid && empty($data['accountid'])) {
+            $errors['accountid'] = get_string('noaccountconfigured', 'local_payid');
+        }
         return $errors;
     }
 }

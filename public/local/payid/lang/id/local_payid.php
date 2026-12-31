@@ -459,3 +459,4 @@ $string['onetimeavailablebadge'] = 'Atau sekali bayar {$a}';
 $string['invalidsubprice'] = 'Harga langganan harus lebih besar dari 0.';
 $string['description_en'] = 'Deskripsi (English / Default)';
 $string['description_id'] = 'Deskripsi (Bahasa Indonesia)';
+$string['subscriptiononlyproduct'] = 'Produk ini hanya tersedia melalui langganan berkala. Silakan gunakan tombol Berlangganan Sekarang.';

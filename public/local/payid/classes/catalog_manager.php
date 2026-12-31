@@ -129,8 +129,8 @@ class catalog_manager {
         }
 
         $orderby = match ($sort) {
-            'price_asc' => 'p.price ASC, p.id DESC',
-            'price_desc' => 'p.price DESC, p.id DESC',
+            'price_asc' => "CASE WHEN p.purchase_mode = 'one_time' THEN p.price ELSE p.sub_price END ASC, p.id DESC",
+            'price_desc' => "CASE WHEN p.purchase_mode = 'one_time' THEN p.price ELSE p.sub_price END DESC, p.id DESC",
             'newest' => 'p.timecreated DESC, p.id DESC',
             default => 'p.sortorder ASC, p.id DESC',
         };

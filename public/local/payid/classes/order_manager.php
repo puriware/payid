@@ -190,6 +190,9 @@ class order_manager {
         if ($product->status !== 'active') {
             throw new \moodle_exception('productnotavailable', 'local_payid');
         }
+        if ((string)($product->purchase_mode ?? 'one_time') === 'subscription') {
+            throw new \moodle_exception('subscriptiononlyproduct', 'local_payid');
+        }
         if (empty($product->accountid) && (float)$product->price > 0) {
             throw new \moodle_exception('noaccountconfigured', 'local_payid');
         }

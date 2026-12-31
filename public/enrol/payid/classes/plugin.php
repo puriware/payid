@@ -364,11 +364,27 @@ class enrol_payid_plugin extends enrol_plugin {
             if (!empty($products)) {
                 $html .= html_writer::start_div('payid-enrol-options mb-3');
                 foreach ($products as $product) {
-                    $priceformatted = \local_payid\catalog_manager::format_idr((float)$product->price);
-                    $durationlabel = \local_payid\catalog_manager::format_duration(
-                        (int)$product->duration_value,
-                        (string)$product->duration_unit
-                    );
+                    $purchasemode = (string)($product->purchase_mode ?? 'one_time');
+                    $hassub = ($purchasemode !== 'one_time' && !empty($product->linked_planid) && (float)($product->sub_price ?? 0) > 0);
+                    $subonly = ($purchasemode === 'subscription' && $hassub);
+
+                    if ($hassub && class_exists('\local_payid\subscription_manager')) {
+                        $subinterval = \local_payid\subscription_manager::format_interval(
+                            (int)($product->sub_interval_count ?? 1),
+                            (string)($product->sub_interval ?? 'month')
+                        );
+                        $priceformatted = \local_payid\catalog_manager::format_idr((float)$product->sub_price, $product->currency) . ' ' . $subinterval;
+                        $durationlabel = $subonly
+                            ? get_string('purchasemode_subscription', 'local_payid')
+                            : get_string('onetimeavailablebadge', 'local_payid', \local_payid\catalog_manager::format_idr((float)$product->price, $product->currency));
+                    } else {
+                        $priceformatted = \local_payid\catalog_manager::format_idr((float)$product->price, $product->currency);
+                        $durationlabel = \local_payid\catalog_manager::format_duration(
+                            (int)$product->duration_value,
+                            (string)$product->duration_unit
+                        );
+                    }
+
                     $typebadge = $product->type === 'bundle'
                         ? html_writer::span(get_string('type_bundle', 'local_payid'), 'badge bg-info text-dark ms-2')
                         : html_writer::span(get_string('type_single', 'local_payid'), 'badge bg-secondary ms-2');
@@ -384,17 +400,30 @@ class enrol_payid_plugin extends enrol_plugin {
                         $loginurl = new moodle_url(get_login_url());
                         $cardbody .= html_writer::link($loginurl, get_string('loginsite'), ['class' => 'btn btn-primary btn-sm']);
                     } else {
-                        $addcarturl = new moodle_url('/local/payid/cart.php', [
-                            'action' => 'add',
-                            'productid' => $product->id,
-                            'sesskey' => sesskey(),
-                        ]);
                         $detailurl = new moodle_url('/local/payid/product.php', ['id' => $product->id]);
-                        $cardbody .= html_writer::link(
-                            $addcarturl,
-                            get_string('addtocart', 'local_payid'),
-                            ['class' => 'btn btn-primary btn-sm me-2']
-                        );
+                        if ($hassub) {
+                            $suburl = new moodle_url('/local/payid/product.php', [
+                                'id' => $product->id,
+                                'action' => 'subscribe_product',
+                                'sesskey' => sesskey(),
+                            ]);
+                            $cardbody .= html_writer::link(
+                                $suburl,
+                                get_string('subscribenow', 'local_payid'),
+                                ['class' => 'btn btn-primary btn-sm me-2']
+                            );
+                        } else {
+                            $addcarturl = new moodle_url('/local/payid/cart.php', [
+                                'action' => 'add',
+                                'productid' => $product->id,
+                                'sesskey' => sesskey(),
+                            ]);
+                            $cardbody .= html_writer::link(
+                                $addcarturl,
+                                get_string('addtocart', 'local_payid'),
+                                ['class' => 'btn btn-primary btn-sm me-2']
+                            );
+                        }
                         $cardbody .= html_writer::link(
                             $detailurl,
                             get_string('viewdetails', 'local_payid'),

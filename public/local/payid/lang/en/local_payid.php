@@ -468,3 +468,4 @@ $string['onetimeavailablebadge'] = 'Or one-time {$a}';
 $string['invalidsubprice'] = 'Subscription price must be greater than 0.';
 $string['description_en'] = 'Description (English / Default)';
 $string['description_id'] = 'Description (Bahasa Indonesia)';
+$string['subscriptiononlyproduct'] = 'This product is available by recurring subscription only. Please use Subscribe Now.';

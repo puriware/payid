@@ -45,6 +45,9 @@ class cart_manager {
         if (!$product || $product->status !== 'active') {
             throw new \moodle_exception('productnotavailable', 'local_payid');
         }
+        if ((string)($product->purchase_mode ?? 'one_time') === 'subscription') {
+            throw new \moodle_exception('subscriptiononlyproduct', 'local_payid');
+        }
         if (catalog_manager::is_sold_out($product)) {
             throw new \moodle_exception('productsoldout', 'local_payid');
         }
